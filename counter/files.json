@@ -1,6 +1,7 @@
 {
   "version": "v56",
   "page": "counter/page.html",
+  "images": ["4979013315921120648.jpg"],
   "css": [
     "counter/base.css",
     "themes/dreamcore/dreamcore.css",

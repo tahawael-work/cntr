@@ -1,0 +1,100 @@
+/* Goth. The first lists are its colours and fonts, the second one is for when you're late.
+   Its drawings are in goth.html */
+
+[data-theme="space"][data-look="goth"] {
+  --s-pk: #c9c2b4;                             /* accent: links, labels, marks */
+  --s-hd: rgba(0,0,0,.88);                     /* box titles, background */
+  --s-cell: rgba(0,0,0,.42);                   /* score labels, background */
+  --s-tx: #ece7dc;                             /* text */
+  --s-sf: #b8b2a6;                             /* small text */
+  --s-ln: #8f887a;                             /* box outlines */
+  --s-bx: rgba(8,8,11,.66);                    /* boxes, background */
+  --s-rw: rgba(0,0,0,.34);                     /* score rows, background */
+  --s-vb: #000000;                             /* number fields, background */
+  --s-vt: #ffffff;                             /* number fields, text */
+  --s-bb: #3b3439;                             /* minus and other buttons, background */
+  --s-be: #8d858b #0c0a0b #0c0a0b #8d858b;     /* minus and other buttons, outline */
+  --s-ve: #0c0a0b #8d858b #8d858b #0c0a0b;     /* number fields, outline */
+  --s-bt: #ffffff;                             /* minus and other buttons, text */
+  --s-btn: #6d1420;                            /* plus and main buttons */
+  --s-td: rgba(201,194,180,.20);               /* days you worked, background */
+  --s-tn: rgba(0,0,0,.30);                     /* other days, background */
+  --s-te: rgba(143,136,122,.34);               /* other days, outline */
+  --s-tt: #ffffff;                             /* days you worked, text */
+  --s-tm: #b9b1b6;                             /* other days, text */
+  --s-ht: #ece7dc;                             /* box titles, text */
+  --s-hs: 1px 1px 0 #00000099;                 /* box titles, shadow */
+  --s-nv: #000000;                             /* bar on top, background */
+  --s-nt: #ffffff;                             /* bar on top, text */
+  --s-so: #000000;                             /* big number and name, outer outline */
+  --s-si: #000000;                             /* big number and name, inner outline */
+  --s-sc: #000000;                             /* empty tiers */
+  --s-ss: #d9d3d7;                             /* tiers, outline */
+  --s-lcd: #d9c9a0;                            /* break countdown, text */
+  --s-met: linear-gradient(180deg,#2a2826,#161514 50%,#0e0d0d 52%,#1f1d1c); /* breaks player, background */
+  --s-mt: #d8d2c6;                             /* breaks player, text */
+  --s-led: #d9c9a0;                            /* online light */
+  --s-edge: inset 0 0 0 3px rgba(0,0,0,.65),inset 0 0 0 4px rgba(143,136,122,.45); /* box glow or frame */
+  --s-onb: #ffffff88 #00000088 #00000088 #ffffff88; /* plus and main buttons, outline */
+  --s-cr: rgba(0,0,0,0);                       /* glow behind the number */
+  --s-lcb: #040604;                            /* break countdown, background */
+  --s-bar: #161316;                            /* timeline, empty part */
+  --s-hot: #ff2fa8;                            /* second accent */
+  --s-bgf: none;                               /* wallpaper, filter */
+  --s-rad: 0px;                                /* boxes, roundness */
+  --s-br: 0px;                                 /* buttons, roundness */
+  --s-tr: 0px;                                 /* days, roundness */
+  --s-nf: 'UnifrakturCook','Old English Text MT',serif; /* name, font */
+  --s-df: 'UnifrakturCook','Old English Text MT',serif; /* days, font */
+  --s-cf: 'UnifrakturCook','Old English Text MT',serif; /* big number, font */
+  --s-dw: 700;                                 /* days and name, thickness */
+  --s-dsz: 23px;                               /* days, size */
+  --s-ns: 140px;                               /* big number, size */
+  --s-ts: 44px;                                /* name, size */
+  --s-f: Verdana, Tahoma, 'DejaVu Sans', Geneva, sans-serif; /* everything else, font */
+  --s-pbg: #0b0b0e;                            /* menus and pop-ups, background */
+  --s-lbg: #0b070a;                            /* list of breaks, background */
+  --s-ltx: #ffffff;                            /* list of breaks, text */
+  --s-on: "Online, barely";                    /* words when you are on calls */
+  --s-off: "Should be away";                   /* words when you are late */
+  --s-aw: "On break <3";                       /* words when you are on break */
+  --s-gl: url('pictures/bone.jpg'); /* big number and name, filling */
+  --s-bg: url('pictures/goth.jpg'); /* wallpaper */
+  --s-sk: url('pictures/bat.webp'); /* sticker */
+  --star-on: var(--s-pk);                      /* earned tiers */
+  --star-part: var(--s-pk);                    /* next tier, filling up */
+  --star-off: var(--s-sc);                     /* empty tiers */
+  --star-line: var(--s-ss);                    /* tiers, outline */
+}
+[data-theme="space"][data-look="goth"][data-dream="late"] {
+  --s-pk: #e8a0a0;                             /* accent: links, labels, marks */
+  --s-ln: #a5474c;                             /* box outlines */
+  --s-btn: #a51a24;                            /* plus and main buttons */
+  --s-lcd: #ff7a6a;                            /* break countdown, text */
+  --s-led: #ff7a6a;                            /* online light */
+  --s-met: linear-gradient(180deg,#3a1114,#1c0709 50%,#120405 52%,#2a0c0e); /* breaks player, background */
+  --s-td: rgba(165,71,76,.34);                 /* days you worked, background */
+  --s-bgf: sepia(1) saturate(5) hue-rotate(-38deg) brightness(.72); /* wallpaper, filter */
+}
+[data-theme="space"][data-look="goth"] { --by: 50%; }
+[data-theme="space"][data-look="goth"] { --ny: 222px; }
+
+/* Goth */
+[data-theme="space"][data-look="goth"] .sb { border-color: rgba(143, 136, 122, .75); box-shadow: 0 0 0 3px rgba(5, 5, 8, .85), 0 0 0 4px rgba(143, 136, 122, .45); }
+[data-theme="space"][data-look="goth"] .sf h3 { gap: 10px; padding: 0 14px; background: none; font: 700 19px/24px var(--s-nf); }
+[data-theme="space"][data-look="goth"] .sf h3 b { font-weight: 700; }
+[data-theme="space"][data-look="goth"] .sf h3 i { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #c9c2b4); }
+[data-theme="space"][data-look="goth"] .sf h3 i:last-child { transform: scaleX(-1); }
+[data-theme="space"][data-look="goth"] .sf h3 u { text-decoration: none; font: 400 13px/24px serif; }
+[data-theme="space"][data-look="goth"] .f-breaks h3 i:last-child { margin-right: 46px; }
+[data-theme="space"][data-look="goth"] .hero .label { width: 76px; line-height: 15px; }
+[data-theme="space"][data-look="goth"] .state { width: 74px; line-height: 15px; text-align: right; }
+[data-theme="space"][data-look="goth"] .state::before { display: none; }
+[data-theme="space"][data-look="goth"] .hero .counter-val { --o: 6px; }
+[data-theme="space"][data-look="goth"] .day-btn { margin: 0 7px; padding: 0; border: 1px solid #4a4743; border-bottom: 4px solid #1c1b1b; border-radius: 28px 28px 2px 2px; background: linear-gradient(180deg, #22222699, #0d0d1099); color: #a8a296; font: 700 21px/24px var(--s-df); }
+[data-theme="space"][data-look="goth"] .day-btn::before { content: "\271D"; display: block; font: 400 11px/13px serif; opacity: .5; }
+[data-theme="space"][data-look="goth"] .day-btn.has-data { border-color: #8f887a; border-bottom-color: #1c1b1b; background: linear-gradient(180deg, #5d5a55, #2f2d2c); color: #f1ece0; }
+[data-theme="space"][data-look="goth"] .day-btn.active { border-color: #ffffff; border-bottom-color: var(--s-btn); background: linear-gradient(180deg, #e2dccf, #8d8779); color: #16130f; text-shadow: none; box-shadow: none; }
+[data-theme="space"][data-look="goth"] .day-btn.active.shift::after { background: var(--s-btn); bottom: 0; }
+[data-theme="space"][data-look="goth"] .day-btn.shift::after { bottom: 0; }
+[data-theme="space"][data-look="goth"][data-size="wide"] .day-btn { margin: 0; }

@@ -1,0 +1,39 @@
+/* ==================================================================
+   Cutecore: three layouts that share nothing but the numbers (data-look on <html>).
+   stream: a pastel desktop on air. milk: a picnic table. cat: one big doodle in the sky.
+   It starts from MySpace's plain parts above (both themes are named there), then puts
+   everything in its own place. Drawings: the .html files in layouts. Pictures: the pictures folder.
+================================================================== */
+[data-theme="cute"] .space-bg { filter: none; }
+[data-theme="cute"] .aero-back { pointer-events: none; }
+[data-theme="cute"] .lmaoaoa { height: var(--h); margin-top: calc(var(--x, 0px) / 2); }
+[data-theme="cute"] .d-late, [data-theme="cute"][data-dream="late"] .d-day { display: none; }
+[data-theme="cute"][data-dream="late"] .d-late { display: block; }
+[data-theme="cute"] .s-wide, [data-theme="cute"][data-size="wide"] .s-half { display: none; }
+[data-theme="cute"][data-size="wide"] .s-wide { display: block; }
+[data-theme="cute"] :is(.space-back, .space-front) svg { pointer-events: none; }
+[data-theme="cute"] .menubar { display: contents; }
+[data-theme="cute"] :is(.menubar > button, .menu-wrap > button) { position: absolute; z-index: 4; display: block; padding: 0; text-align: center; }
+[data-theme="cute"] :is(.menubar > button, .menu-wrap > button):is(:hover, :focus-visible, [aria-expanded="true"]) { text-decoration: none; }
+[data-theme="cute"] :is(#app-title-h1, .hero .counter-val)::before, [data-theme="cute"] :is(#app-title-h1, .hero .counter-val)::after { text-align: inherit; }
+[data-theme="cute"] .metric-card:not(.hero, .metric-card-cred), [data-theme="cute"] :is(.cred-list, .mini) { background: none; }
+[data-theme="cute"] .metric-card:not(.hero, .metric-card-cred) .label { position: static; width: auto; padding: 0; background: none; color: var(--s-tx); }
+[data-theme="cute"] .day-btn { border: 0; border-radius: 0; background: none center / contain no-repeat; text-shadow: none; box-shadow: none; }
+[data-theme="cute"] .calendar-grid .day-btn { background-repeat: no-repeat !important; background-position: center; background-size: contain; }
+[data-theme="cute"] .calendar-grid .day-btn.active { text-shadow: none; }
+[data-theme="cute"] .day-btn:is(:hover, .has-data, .active) { border: 0; background-color: transparent; box-shadow: none; }
+[data-theme="cute"] .day-btn.today:not(.active) { outline: 0; text-decoration: underline; text-underline-offset: 3px; }
+[data-theme="cute"] .day-btn:focus-visible { outline: 2px solid var(--s-pk) !important; }
+[data-theme="cute"] #breaks { padding: 0; height: auto; }
+[data-theme="cute"] #breaks .b-foot #bSetupBtn { position: static; right: auto; padding: 0; color: inherit; text-decoration: underline; }
+[data-theme="cute"] .menubar > #extraBtn2 { display: block; padding: 0; }
+[data-theme="cute"] #bBig::after { content: none; }
+[data-theme="cute"] #bBig { height: auto; border: 0; border-radius: 0; background: none; color: inherit; }
+[data-theme="cute"] #spaceMsg { display: none; }
+[data-theme="cute"] #lookList { grid-template-columns: 1fr; }
+[data-theme="cute"] #breaks.other-day .calendar-header { background: none !important; color: var(--s-pk); padding: 0; }
+[data-theme="cute"] .is-late #seek { display: flex !important; }
+[data-theme="cute"] .is-late #bBig { height: auto; }
+[data-theme="cute"] #breaks .b-foot #bSetupBtn { font: inherit; }
+:is([data-theme="cute"][data-look="milk"], [data-theme="cute"][data-look="cat"]) .hero .paw { border: 0 !important; border-radius: 0 !important; }
+[data-theme="cute"] .controls .btn-circle:not(.hero *) { height: 26px; }

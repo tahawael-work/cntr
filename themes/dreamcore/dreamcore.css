@@ -1,0 +1,174 @@
+/* ==================================================================
+   Dreamcore: the counter is an old desktop inside a dream.
+   Pictures: the pictures folder next to this file.
+   When a break is late, <html> gets data-dream="late".
+================================================================== */
+:root {
+  color-scheme: light;
+  --primary: #1233b4;
+  --primary-edge: #0b2180;
+  --on-primary: #ffffff;
+  --primary-light: #8fb0ff;
+  --face: #d0ccc2;
+  --ink: #111111;
+  --ink-soft: #35322d;
+  --screen: #1233b4;
+  --screen-ink: #ffffff;
+  --sky: #2a6fd6;
+  --star-on: #1233b4;
+  --star-part: #9fb6ee;
+  --star-off: #ffffff;
+  --star-line: #141a3a;
+  --title: linear-gradient(90deg, #0b1f8f, #5d9bf0);
+  --title-late: linear-gradient(90deg, #8e0b12, #e0564a);
+  --sky-day: url('pictures/sky-day.jpg');
+  --sky-late: url('pictures/sky-late.jpg');
+  --ground-day: url('pictures/ground-day.webp');
+  --ground-late: url('pictures/ground-late.webp');
+  --wing-l: url('pictures/wing-l.webp');
+  --wing-r: url('pictures/wing-r.webp');
+  --blink: url('pictures/blink.webp');
+  --up: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #5c5a55, inset -2px -2px 0 #9a968d;
+  --down: inset 1px 1px 0 #6f6c65, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #3d3b37;
+  --ui: Tahoma, Arial, 'Liberation Sans', sans-serif;
+  --serif: 'Times New Roman', Times, serif;
+  --bar: 38px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; background: var(--sky); color: var(--ink); font: 400 13px/18px var(--ui); }
+button, input, select { font-family: inherit; }
+button { touch-action: manipulation; }
+:focus-visible { outline: 2px dotted #111; outline-offset: -5px; }
+
+#status:not(:empty) { position: fixed; inset: 0 0 auto 0; z-index: 300; padding: 10px; text-align: center; background: #8e0b12; color: #ffffff; }
+
+/* --- The dream --- */
+.scene { --sw: max(100vw, 160vh); --sh: max(100vh, 62.5vw); position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; background: #2f78dc; }
+.stage { position: absolute; right: 0; top: calc((100vh - var(--sh)) / 2); width: var(--sw); height: var(--sh); }
+.stage > i { position: absolute; background: center / 100% 100% no-repeat; transition: opacity 1.1s steps(9); }
+.sky { left: -6.25%; top: 0; width: 112.5%; height: 100%; animation: drift 260s steps(700) infinite alternate; }
+.ground { inset: 0; }
+.sky.day { background-image: var(--sky-day); }
+.sky.late { background-image: var(--sky-late); opacity: 0; }
+.ground.day { background-image: var(--ground-day); }
+.ground.late { background-image: var(--ground-late); opacity: 0; }
+@keyframes drift { from { transform: translateX(-5.4%); } to { transform: translateX(5.4%); } }
+/* The wings breathe: a slow swing at the shoulder, and a bend that follows a little later.
+   Tapping + lifts them for a moment, on top of that. */
+.stage > .glow { left: 70%; top: 14%; width: 29%; height: 34%; background: radial-gradient(closest-side, rgba(255, 255, 255, .62), rgba(255, 255, 255, 0)); }
+.stage > .wings { inset: 0; background: none; }
+.wing, .wing i { position: absolute; transform-origin: inherit; }
+.wing i { inset: 0; }
+.wing.l { --s: 1; left: 70.304%; top: 19.369%; width: 12.934%; height: 20.972%; --pic: var(--wing-l); transform-origin: 97.8% 65.1%; }
+.wing.r { --s: -1; left: 85.321%; top: 20.966%; width: 13.455%; height: 19.722%; --pic: var(--wing-r); transform-origin: 3.5% 61.2%; }
+.wing { transition: transform 1.5s cubic-bezier(.4, 0, .3, 1); }
+.flutter .wing { transform: rotate(calc(var(--s) * 4.5deg)); transition: transform .55s cubic-bezier(.3, 0, .3, 1); }
+.wing > i { animation: breathe 4.2s ease-in-out infinite alternate; }
+.wing > i > i { background: var(--pic) center / 100% 100% no-repeat; animation: bend 4.2s ease-in-out -3.3s infinite alternate; }
+@keyframes breathe { from { transform: rotate(calc(var(--s) * -1.4deg)); } to { transform: rotate(calc(var(--s) * 1.9deg)); } }
+@keyframes bend { from { transform: skewY(calc(var(--s) * -1.1deg)); } to { transform: skewY(calc(var(--s) * 1.3deg)); } }
+.stage > .blink { left: 80.972%; top: 25.333%; width: 6.806%; height: 4.444%; background-image: var(--blink); opacity: 0; transition: none; }
+.blinking .blink { opacity: 1; }
+.door-mark, #dreamText { position: absolute; margin: 0; font-family: var(--serif); font-weight: 400; color: #e3121b; white-space: nowrap; transform-origin: 0 0; text-shadow: 0 0 7px rgba(255, 255, 255, .85), 0 0 2px rgba(255, 255, 255, .7), 2px 0 0 rgba(0, 190, 255, .35); }
+.door-mark { left: 82.9%; top: 50.2%; font-size: calc(var(--sw) * .053); line-height: 1; transform: scaleY(1.25); }
+#dreamText { left: 69.9%; top: 76.5%; font-size: calc(var(--sw) * .0186); line-height: 1.1; transform: scaleY(1.6); }
+#tapeText { position: absolute; right: 26px; top: 20px; color: #ffffff; font: 700 24px/30px 'Courier New', Courier, monospace; text-shadow: 2px 0 0 rgba(255, 40, 70, .8), -2px 0 0 rgba(20, 220, 255, .8), 0 0 6px rgba(0, 0, 40, .6); }
+
+[data-dream="late"] .late { opacity: 1; }
+[data-dream="late"] .stage > .day, [data-dream="late"] .blink { opacity: 0; }
+[data-dream="late"] #dreamText { color: #ff2a33; text-shadow: 0 0 6px #050a2c, 0 0 2px #050a2c, 2px 0 0 rgba(0, 190, 255, .35); }
+
+/* --- The tape, over everything. Only looks; clicks go through --- */
+.tape { position: fixed; inset: 0; z-index: 400; pointer-events: none; opacity: .62; transition: opacity .6s;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 30, .13) 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 .5 0 0 0 -.19'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 130px rgba(0, 0, 40, .4); }
+[data-dream="late"] .tape { opacity: 1; box-shadow: inset 0 0 170px rgba(0, 0, 40, .75); }
+.win, .taskbar { filter: url(#vhs); }
+[data-dream="late"] :is(.win, .taskbar) { filter: url(#vhs-late); }
+[data-glitch="hit"] :is(.win, .taskbar) { filter: url(#vhs-hit); }
+[data-glitch="tear1"] :is(.win, .taskbar) { filter: url(#vhs-tear1); }
+[data-glitch="tear2"] :is(.win, .taskbar) { filter: url(#vhs-tear2); }
+.still :is(.win, .taskbar) { filter: none !important; }
+
+/* --- Desk --- */
+.container { position: relative; z-index: 1; min-height: 100vh; padding: 24px 16px calc(var(--bar) + 18px); }
+.lmaoaoa { display: flex; align-items: flex-start; gap: 54px; padding-left: calc(50vw / var(--z, 1) - 639px); }   /* the counter sits exactly in the middle: half of it, the gap, the side windows, the edge */
+.lmaoaoa.menu-hidden { padding-left: 0; justify-content: center; }
+.left { display: flex; flex-direction: column; gap: 22px; width: 350px; flex: none; }
+[data-theme="dream"] .menu-hidden .left { display: none; }
+
+/* --- Taskbar --- */
+.taskbar { position: fixed; inset: auto 0 0 0; z-index: 60; display: flex; align-items: center; gap: 6px; height: var(--bar); padding: 4px 6px; background: var(--face); box-shadow: inset 0 1px 0 #ffffff, 0 -1px 0 #55534e; }
+.door-icon { flex: none; width: 24px; height: 24px; margin: 0 4px; background: linear-gradient(#050506, #050506) 11px 5px / 7px 13px no-repeat, linear-gradient(#3b8fe8 62%, #3fa31f 62%); box-shadow: 0 0 0 1px #1c1c1c; }
+.task { width: 130px; height: 28px; padding: 0 10px; border: 0; background: var(--face); box-shadow: var(--up); color: #111111; font: 400 13px var(--ui); text-align: left; cursor: pointer; }
+.task[aria-pressed="true"] { background: #e4e1d9; box-shadow: var(--down); font-weight: 700; }
+.credits { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.credits button { margin-left: 8px; padding: 0; border: 0; background: none; color: #0a1fd0; font: 400 12px var(--ui); text-decoration: underline; cursor: pointer; }
+.clock { height: 28px; padding: 0 12px; box-shadow: var(--down); line-height: 28px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* --- Smaller screens --- */
+@media (max-width: 1339px) {
+  .lmaoaoa { padding-left: 0; }
+  .container { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 980px) {
+  .task { width: auto; }
+  .credits { display: none; }
+  .clock { margin-left: auto; }
+}
+
+/* Short laptop screens, the other themes */
+@media (max-height: 740px) and (min-width: 981px) {
+  :where(:root:not([data-theme="dream"])) .container { padding-top: 8px; padding-bottom: calc(var(--bar) + 6px); }
+  :where(:root:not([data-theme="dream"])) .hero { height: 118px; margin-bottom: 2px; }
+  :where(:root:not([data-theme="dream"])) .hero .controls { inset: 24px 16px 4px 12px; }
+  :where(:root:not([data-theme="dream"])) .hero :is(.counter-val, .counter-edit) { height: 90px; font-size: 76px; line-height: 78px; }
+  :where(:root:not([data-theme="dream"])) .paw { height: 70px; line-height: 62px; }
+  :where(:root:not([data-theme="dream"])) .take { height: 70px; }
+  :where(:root:not([data-theme="dream"])) .metric-card:not(.metric-card-cred) { padding-top: 2px; padding-bottom: 2px; }
+  :where(:root:not([data-theme="dream"])) .hero.metric-card { padding: 0; }
+  :where(:root:not([data-theme="dream"])) .divider { margin-top: 3px; margin-bottom: 3px; }
+  :where(:root:not([data-theme="dream"])) .cred-list { padding-top: 2px; padding-bottom: 2px; }
+  :where(:root:not([data-theme="dream"])) .lmao { padding-top: 2px; padding-bottom: 5px; }
+  :where(:root:not([data-theme="dream"])) .left { gap: 12px; }
+  :where(:root:not([data-theme="dream"])) .day-btn { height: 28px; }
+  :where(:root:not([data-theme="dream"])) .day-btn.active { height: 34px; }
+}
+@media (max-width: 420px) {
+  .metric-card:not(.hero), .cred-list, .lmao { padding-left: 8px; padding-right: 8px; }
+  .metric-card-cred { padding: 0 !important; }
+  .hero .counter-val, .hero .counter-edit { font-size: 72px; }
+  .hero .controls { inset: 30px 10px 8px 10px; gap: 7px; }
+  .paw { width: 92px; }
+  .hint { font-size: 11px; }
+  .counter-val, .counter-edit { width: 42px; }
+  .mini :is(.counter-val, .counter-edit) { width: 34px; }
+  .lmao { gap: 8px; }
+  .menubar { gap: 0; }
+  .menubar > button, .menu-wrap > button { padding: 4px 6px; font-size: 12px; }
+  .door-icon { display: none; }
+}
+
+/* Grid and Tidy windows only mean something here, where windows move */
+:root:not([data-theme="dream"]) :is(#gridBtn, #tidyBtn) { display: none !important; }
+
+/* --- Easter egg: type "pinball" (pinball.js). Its own window: drag the title bar, – puts it in the taskbar --- */
+#pinballWin { position: fixed; left: 0; top: 0; z-index: 50;   /* above the windows, under the taskbar and the tape */ display: flex; flex-direction: column; width: min(640px, 96vw); height: min(520px, calc(100vh - var(--bar) - 20px)); padding: 3px; background: var(--face); box-shadow: var(--up), 4px 4px 0 rgba(0, 0, 40, .35); }
+#pinballWin > .calendar-header { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+#pinballWin.dragging #pinballFrame { pointer-events: none; }
+#pinballKeys { flex: none; margin: 3px 0 0; padding: 0 22px 0 6px; overflow: hidden; box-shadow: var(--down); font-size: 12px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); }
+#pinballKeys b { margin-left: 8px; padding: 0 4px; background: #e4e1d9; box-shadow: var(--up); color: var(--ink); font-weight: 700; }
+#pinballKeys b:first-child { margin-left: 0; }
+#pinballFrame { flex: 1; width: 100%; margin-top: 3px; border: 0; background: #000000; box-shadow: var(--down); }
+:root:not([data-theme="dream"]) :is(#pinballWin, #pinballTask) { display: none !important; }
+
+/* The desk: every window has its own fixed spot (windows.js). Nothing scrolls, shrinks or pushes another; what doesn't fit is cut off */
+[data-theme="dream"] body { overflow: hidden; }
+[data-desk="free"] .container { height: 100vh; min-height: 0; padding: 0; overflow: clip; }
+[data-desk="free"] .win { position: absolute !important; inset: 0 auto auto 0 !important; width: 350px; margin: 0 !important; }
+[data-desk="free"] #metrics-capture-area { width: 438px; max-width: none; }
+[data-desk="free"].enter .win { animation-name: open-here; }
+@keyframes open-here { from { scale: .6; opacity: 0; } }

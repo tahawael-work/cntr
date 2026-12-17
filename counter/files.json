@@ -1,0 +1,34 @@
+{
+  "version": "v56",
+  "page": "counter/page.html",
+  "css": [
+    "counter/base.css",
+    "themes/dreamcore/dreamcore.css",
+    "themes/frutiger-aero/frutiger-aero.css",
+    "themes/pages.css",
+    "themes/myspace/myspace.css",
+    "themes/cutecore/cutecore.css"
+  ],
+  "code": [
+    "counter/code/saving.js",
+    "counter/code/counting.js",
+    "counter/code/tiers.js",
+    "counter/code/animations.js",
+    "counter/code/drawing.js",
+    "counter/code/themes.js",
+    "counter/code/pictures.js",
+    "themes/dreamcore/windows.js",
+    "counter/code/tools.js",
+    "counter/code/screenshot-fonts.js",
+    "themes/frutiger-aero/screenshot.js",
+    "themes/myspace/screenshot.js",
+    "themes/cutecore/cutecore.js",
+    "counter/code/sign-in.js",
+    "counter/code/keyboard.js",
+    "themes/dreamcore/pinball.js",
+    "counter/code/start.js",
+    "counter/code/work-links.js",
+    "counter/code/breaks.js",
+    "counter/code/extra-tools.js"
+  ]
+}

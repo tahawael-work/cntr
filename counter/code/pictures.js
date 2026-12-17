@@ -25,17 +25,19 @@ const pictures = (() => {
         const kept = (() => { try { return JSON.parse(localStorage.getItem('counter_images')); } catch { return null; } })();
         let names;
         if (where && where !== 'main' && kept?.where === where) names = kept.names;
-        else if (where) {
+        else if (where) try {
             const answer = await ask(`https://data.jsdelivr.com/v1/packages/gh/${base.split('/gh/')[1].split('@')[0]}@${where}?structure=flat`);
             if (!answer.ok) throw new Error(answer.status);
             names = (await answer.json()).files.map(f => f.name).filter(n => n.startsWith('/images/')).map(n => n.slice(8));
             localStorage.setItem('counter_images', JSON.stringify({ where, names }));
-        } else {
+        } catch (error) { console.warn('No list of the images folder: ', error); } else {
             const answer = await ask(`${base}images/`);
             if (!answer.ok) return;
             const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
             names = [...page.querySelectorAll('a[href]')].map(a => decodeURIComponent(a.getAttribute('href').split('/').pop()));
         }
+        // jsDelivr's list can be hours old or blocked. Then the names under "images" in counter/files.json are used
+        if (!names?.length) names = (await (await ask(`${base}counter/files.json?h=${Math.floor(Date.now() / 3600000)}`)).json()).images || [];
         folder = names.filter(n => /^[^/]+\.(jpe?g|png|webp|gif|avif)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
             .map(n => ({ key: `img:${n}`, src: `${base}images/${encodeURIComponent(n)}` }));
     }

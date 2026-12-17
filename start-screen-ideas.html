@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Before / after</title>
+<style>
+  @property --at { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+  html, body { height: 100%; margin: 0; background: #000000; overflow: hidden; }
+  #pick { --at: 50%; position: fixed; inset: 0; cursor: ew-resize; user-select: none; touch-action: none; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .layer { position: absolute; inset: 0; }
+  .layer img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  /* Old underneath on the left, new on top on the right, split where the handle is */
+  .layer.new { clip-path: inset(0 0 0 var(--at)); }
+  .layer.new img { opacity: 0; transition: opacity 1.2s ease; }
+  .layer.new img.on { opacity: 1; }
+  #pick.sweep { transition: --at .8s cubic-bezier(.6, 0, .3, 1); }
+
+  /* The handle */
+  .handle { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #ffffff; box-shadow: 0 0 10px rgba(0, 0, 0, .5); pointer-events: none; }
+  .handle::after { content: "\2039\00a0\203A"; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; border-radius: 50%; background: #ffffff; color: #111111; font: 700 20px/1 sans-serif; box-shadow: 0 2px 12px rgba(0, 0, 0, .45); }
+
+  /* Labels, like every before/after */
+  .tag { position: absolute; top: 20px; padding: 7px 14px; border: 0; border-radius: 4px; background: rgba(0, 0, 0, .82); color: #ffffff; font: 600 13px/1 'Segoe UI', sans-serif; letter-spacing: .12em; cursor: pointer; transition: background .2s, opacity .3s; }
+  .tag:hover, .tag:focus-visible { background: #000000; outline: none; }
+  .tag.old { left: 20px; }
+  .tag.new { right: 20px; text-align: right; }
+  .tag small { display: block; margin-top: 5px; font-size: 11px; font-weight: 400; letter-spacing: .02em; opacity: .75; }
+
+  .hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 7px 14px; border-radius: 4px; background: rgba(0, 0, 0, .6); color: #ffffff; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+  #pick.go .hint, #pick.go .handle, #pick.go .tag { opacity: 0; }
+
+  .again { position: fixed; right: 14px; bottom: 14px; z-index: 9; padding: 6px 10px; border: 1px solid #333333; background: #111111; color: #888888; font: 12px 'Segoe UI', sans-serif; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { #pick.sweep { transition: none; } .layer.new img { transition: none; } }
+</style>
+</head>
+<body>
+<div id="pick" aria-label="Which counter">
+  <div class="layer old"><img src="start/old.jpg" alt=""></div>
+  <div class="layer new" id="montage"></div>
+  <div class="handle"></div>
+  <button class="tag old" data-pick="old">OLD<small>the one you know</small></button>
+  <button class="tag new" data-pick="new">NEW<small id="themeName"></small></button>
+  <div class="hint">Slide to compare &middot; click a side to open it</div>
+</div>
+<button class="again" onclick="location.reload()">Preview again</button>
+
+<script>
+  const pick = document.getElementById('pick');
+  // The new side plays through every theme, with the layout you picked. Yours comes first
+  const NAMES = { dream: 'Dreamcore', aero: 'Frutiger Aero', space: 'MySpace', cute: 'Cutecore' };
+  const LAYOUTS = { space: ['scene', 'goth', 'diary', 'mall', 'candy', 'heaven', 'doll', 'lilac'], cute: ['stream', 'milk', 'cat'] };
+  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  const still = theme => {
+    const looks = LAYOUTS[theme], saved = read(`${theme}_look`), look = looks && (looks.includes(saved) ? saved : looks[0]);
+    return { src: `start/new-${theme}${look ? `-${look}` : ''}.jpg`, name: NAMES[theme] + (look ? ` · ${look}` : '') };
+  };
+  const mine = NAMES[read('theme')] ? read('theme') : 'dream';
+  const reel = [mine, ...Object.keys(NAMES).filter(t => t !== mine)].map(still);
+  const montage = document.getElementById('montage'), label = document.getElementById('themeName');
+  const imgs = reel.map((s, i) => { const img = new Image(); img.alt = ''; if (i === 0) { img.src = s.src; img.className = 'on'; } montage.append(img); return img; });
+  label.textContent = reel[0].name;
+  setTimeout(() => imgs.forEach((img, i) => { if (!img.getAttribute('src')) img.src = reel[i].src; }), 1500);
+  let showing = 0;
+  const show = i => { imgs[showing].classList.remove('on'); imgs[i].classList.add('on'); label.textContent = reel[i].name; showing = i; };
+  const reelTimer = setInterval(() => { const next = (showing + 1) % reel.length; if (imgs[next].getAttribute('src') && imgs[next].complete) show(next); }, 3500);
+
+  // The handle follows the mouse (or your finger)
+  let done = false, intro = true;
+  const place = x => { if (!done) pick.style.setProperty('--at', `${Math.min(100, Math.max(0, x / innerWidth * 100))}%`); };
+  pick.addEventListener('pointermove', e => { if (intro) { intro = false; pick.classList.remove('sweep'); } place(e.clientX); });
+
+  // Picking: the chosen side sweeps over the whole screen, then that counter opens
+  function go(side) {
+    if (done) return;
+    done = true;
+    clearInterval(reelTimer);
+    if (side === 'new' && showing !== 0) show(0);              // open into your own theme
+    pick.classList.add('sweep', 'go');
+    pick.style.setProperty('--at', side === 'new' ? '0%' : '100%');
+    // In test.html, the chosen counter loads here, once the sweep is done
+  }
+  pick.addEventListener('click', e => {
+    const tag = e.target.closest('[data-pick]');
+    if (tag) return go(tag.dataset.pick);
+    const at = parseFloat(getComputedStyle(pick).getPropertyValue('--at'));
+    go(e.clientX / innerWidth * 100 < at ? 'old' : 'new');
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') go('old');
+    if (e.key === 'ArrowRight') go('new');
+  });
+
+  // Once at the start, the handle sweeps across by itself, so you can see it moves
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    pick.classList.add('sweep');
+    pick.style.setProperty('--at', '80%');
+    setTimeout(() => intro && pick.style.setProperty('--at', '20%'), 800);
+    setTimeout(() => intro && pick.style.setProperty('--at', '50%'), 1600);
+    setTimeout(() => { if (intro && !done) { intro = false; pick.classList.remove('sweep'); } }, 2400);
+  }
+</script>
+</body>
+</html>

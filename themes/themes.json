@@ -1,0 +1,19 @@
+[
+  {"id": "dream", "name": "Dreamcore"},
+  {"id": "aero", "name": "Frutiger Aero"},
+  { "id": "space", "name": "MySpace", "layouts": [
+    {"id": "scene", "name": "Scene", "file": "themes/myspace/layouts/scene", "fonts": ["Pirata One", "Rock Salt"]},
+    {"id": "goth", "name": "Goth", "file": "themes/myspace/layouts/goth", "fonts": ["UnifrakturCook:wght@700"]},
+    {"id": "diary", "name": "Diary", "file": "themes/myspace/layouts/diary", "fonts": ["Special Elite", "Reenie Beanie"]},
+    {"id": "mall", "name": "Mall goth", "file": "themes/myspace/layouts/mall-goth", "fonts": ["Metal Mania"]},
+    {"id": "candy", "name": "Candy", "file": "themes/myspace/layouts/candy", "fonts": ["DotGothic16"]},
+    {"id": "heaven", "name": "Heaven", "file": "themes/myspace/layouts/heaven", "fonts": ["Cinzel Decorative:wght@700"]},
+    {"id": "doll", "name": "Dollhouse", "file": "themes/myspace/layouts/dollhouse", "fonts": ["Silkscreen:wght@700"]},
+    {"id": "lilac", "name": "Lilac", "file": "themes/myspace/layouts/lilac", "fonts": ["Zen Dots", "Quantico:wght@400;700"]}
+  ] },
+  { "id": "cute", "name": "Cutecore", "layouts": [
+    {"id": "stream", "name": "Streamer", "file": "themes/cutecore/layouts/streamer", "fonts": ["DotGothic16", "Mochiy Pop One"], "wide": [1430, 780], "half": [960, 950]},
+    {"id": "milk", "name": "Strawberry milk", "file": "themes/cutecore/layouts/strawberry-milk", "fonts": ["Mochiy Pop One"], "wide": [1558, 745], "half": [960, 950]},
+    {"id": "cat", "name": "Doodle cat", "file": "themes/cutecore/layouts/doodle-cat", "fonts": ["Gaegu:wght@700", "Mochiy Pop One"], "wide": [1500, 770], "half": [960, 950]}
+  ] }
+]

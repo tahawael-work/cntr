@@ -1,0 +1,100 @@
+/* Mall goth. The first lists are its colours and fonts, the second one is for when you're late.
+   Its drawings are in mall-goth.html */
+
+[data-theme="space"][data-look="mall"] {
+  --s-pk: #8dff3a;                             /* accent: links, labels, marks */
+  --s-hd: linear-gradient(180deg,#3a1058,#1a0528); /* box titles, background */
+  --s-cell: #2a0a40;                           /* score labels, background */
+  --s-tx: #ffffff;                             /* text */
+  --s-sf: #dcc2ff;                             /* small text */
+  --s-ln: #8dff3a;                             /* box outlines */
+  --s-bx: #12051c;                             /* boxes, background */
+  --s-rw: #1e0b2d;                             /* score rows, background */
+  --s-vb: #000000;                             /* number fields, background */
+  --s-vt: #ffffff;                             /* number fields, text */
+  --s-bb: #3b3439;                             /* minus and other buttons, background */
+  --s-be: #8d858b #0c0a0b #0c0a0b #8d858b;     /* minus and other buttons, outline */
+  --s-ve: #0c0a0b #8d858b #8d858b #0c0a0b;     /* number fields, outline */
+  --s-bt: #ffffff;                             /* minus and other buttons, text */
+  --s-btn: #3f8a0c;                            /* plus and main buttons */
+  --s-td: #2f124a;                             /* days you worked, background */
+  --s-tn: #170823;                             /* other days, background */
+  --s-te: #4a2a66;                             /* other days, outline */
+  --s-tt: #ffffff;                             /* days you worked, text */
+  --s-tm: #b9b1b6;                             /* other days, text */
+  --s-ht: #ffffff;                             /* box titles, text */
+  --s-hs: 1px 1px 0 #00000099;                 /* box titles, shadow */
+  --s-nv: #000000;                             /* bar on top, background */
+  --s-nt: #ffffff;                             /* bar on top, text */
+  --s-so: #000000;                             /* big number and name, outer outline */
+  --s-si: #f3eef2;                             /* big number and name, inner outline */
+  --s-sc: #000000;                             /* empty tiers */
+  --s-ss: #d9d3d7;                             /* tiers, outline */
+  --s-lcd: #8dff6a;                            /* break countdown, text */
+  --s-met: linear-gradient(180deg,#f2f0f2,#b3adb3 12%,#8c868c 50%,#6f6970 52%,#a59fa5); /* breaks player, background */
+  --s-mt: #1a171a;                             /* breaks player, text */
+  --s-led: #39ff5a;                            /* online light */
+  --s-edge: 0 0 0 2px #000000;                 /* box glow or frame */
+  --s-onb: #ffffff88 #00000088 #00000088 #ffffff88; /* plus and main buttons, outline */
+  --s-cr: #4a1578;                             /* glow behind the number */
+  --s-lcb: #040604;                            /* break countdown, background */
+  --s-bar: #161316;                            /* timeline, empty part */
+  --s-hot: #ff2fa8;                            /* second accent */
+  --s-bgf: none;                               /* wallpaper, filter */
+  --s-rad: 0px;                                /* boxes, roundness */
+  --s-br: 0px;                                 /* buttons, roundness */
+  --s-tr: 0px;                                 /* days, roundness */
+  --s-nf: 'Metal Mania',Impact,fantasy;        /* name, font */
+  --s-df: 'Metal Mania',Impact,fantasy;        /* days, font */
+  --s-cf: 'Metal Mania',Impact,fantasy;        /* big number, font */
+  --s-dw: 400;                                 /* days and name, thickness */
+  --s-dsz: 26px;                               /* days, size */
+  --s-ns: 170px;                               /* big number, size */
+  --s-ts: 42px;                                /* name, size */
+  --s-f: Verdana, Tahoma, 'DejaVu Sans', Geneva, sans-serif; /* everything else, font */
+  --s-pbg: #12051c;                            /* menus and pop-ups, background */
+  --s-lbg: #0b070a;                            /* list of breaks, background */
+  --s-ltx: #ffffff;                            /* list of breaks, text */
+  --s-on: "Online now!";                       /* words when you are on calls */
+  --s-off: "Should be away";                   /* words when you are late */
+  --s-aw: "On break <3";                       /* words when you are on break */
+  --s-gl: url('pictures/glitter-green.png'); /* big number and name, filling */
+  --s-bg: url('pictures/mall.jpg'); /* wallpaper */
+  --s-sk: url('pictures/skull-green.webp'); /* sticker */
+  --star-on: var(--s-pk);                      /* earned tiers */
+  --star-part: var(--s-pk);                    /* next tier, filling up */
+  --star-off: var(--s-sc);                     /* empty tiers */
+  --star-line: var(--s-ss);                    /* tiers, outline */
+}
+[data-theme="space"][data-look="mall"][data-dream="late"] {
+  --s-pk: #ff5a3a;                             /* accent: links, labels, marks */
+  --s-ln: #ff3a2a;                             /* box outlines */
+  --s-btn: #c41c10;                            /* plus and main buttons */
+  --s-lcd: #ff6a4a;                            /* break countdown, text */
+  --s-led: #ff6a4a;                            /* online light */
+  --s-hot: #ffd23f;                            /* second accent */
+  --s-sf: #ffd0c4;                             /* small text */
+  --s-bgf: hue-rotate(62deg) saturate(1.2) brightness(.62); /* wallpaper, filter */
+  --s-gl: url('pictures/glitter-red.png'); /* big number and name, filling */
+  --s-sk: url('pictures/skull-late.webp'); /* sticker */
+}
+[data-theme="space"][data-look="mall"] { --ny: 164px; }
+
+/* Mall goth */
+[data-theme="space"][data-look="mall"] .sb { border: 3px solid var(--s-ln); border-radius: 4px; box-shadow: 0 0 0 2px #000000, 6px 6px 0 2px #00000088; }
+[data-theme="space"][data-look="mall"] .sf h3 { padding: 0 7px; background: repeating-linear-gradient(135deg, var(--s-ln) 0 14px, #000000 14px 28px); }
+[data-theme="space"][data-look="mall"] .sf h3 b { padding: 0 9px; background: #000000; color: var(--s-ln); font: 400 17px/24px var(--s-nf); }
+[data-theme="space"][data-look="mall"] .hero .counter-val { transform: rotate(-6deg); }
+[data-theme="space"][data-look="mall"] .hero .label { left: 22px; top: 130px; padding: 1px 6px; background: #000000; color: #ffffff; }
+[data-theme="space"][data-look="mall"] .state { right: 4px; top: 5px; padding: 1px 6px; background: #000000; }
+[data-theme="space"][data-look="mall"] .f-calls .sb { background: #12051c; }
+[data-theme="space"][data-look="mall"] .day-btn { --c: #1b0a28; --r: #3a1a55; width: 52px; height: 52px; margin: calc(var(--x, 0px) / 10) auto; border: 0; border-radius: 26px; background: radial-gradient(circle at 34% 24%, #ffffffcc 0 8%, transparent 22%), radial-gradient(circle, var(--c) 0 56%, var(--r) 58% 66%, #8a838c 68%, #e9e5ea 84%, #5d565e 100%); box-shadow: 0 3px 5px #000000aa; color: #c7a9e6; font: 400 22px/52px var(--s-df); }
+[data-theme="space"][data-look="mall"][data-size="wide"] .day-btn { width: 46px; height: 46px; margin: calc(3px + var(--x, 0px) / 10) auto; line-height: 46px; font-size: 20px; }
+[data-theme="space"][data-look="mall"] .day-btn.has-data { --r: #000000; --c: #8dff3a; color: #000000; }
+[data-theme="space"][data-look="mall"] .day-btn.has-data:nth-child(5n+1) { --c: #ffd23f; }
+[data-theme="space"][data-look="mall"] .day-btn.has-data:nth-child(5n+2) { --c: #ff2fa8; }
+[data-theme="space"][data-look="mall"] .day-btn.has-data:nth-child(5n+3) { --c: #39d7ff; }
+[data-theme="space"][data-look="mall"] .day-btn.has-data:nth-child(5n+4) { --c: #b06bff; }
+[data-theme="space"][data-look="mall"] .day-btn.active { --c: #ffffff !important; --r: var(--s-ln); color: #000000; text-shadow: none; box-shadow: 0 0 0 3px var(--s-ln), 0 3px 5px #000000aa; font-size: 25px; }
+[data-theme="space"][data-look="mall"] .day-btn.shift::after { bottom: 9px; }
+[data-theme="space"][data-look="mall"] .day-btn.shift:is(.has-data, .active)::after { background: #000000; }

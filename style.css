@@ -1,0 +1,6 @@
+/* v1 */
+/* The starter: only the loading screen. Everything else is in the counter and themes folders,
+   and script.js brings it. To change how a theme looks, edit its file in the themes folder. */
+html:not(.ready) { background: #d8d4ca; }
+html:not(.ready) body > * { display: none !important; }
+html:not(.ready) body::before { content: "Loading the counter\2026"; display: block; padding-top: 40vh; color: #111111; font: 700 16px/24px sans-serif; text-align: center; }

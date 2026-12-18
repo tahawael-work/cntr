@@ -1,0 +1,2 @@
+https://purge.jsdelivr.net/gh/tahawael-work/cntr@main/script.js
+https://purge.jsdelivr.net/gh/tahawael-work/cntr@main/style.css

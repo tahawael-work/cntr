@@ -190,3 +190,11 @@
 .msn-file-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #0b1f8f; text-decoration: underline; }
 .msn-attach-file small { flex: none; color: var(--ink-soft); }
 .msn-drop .msn-talk { outline: 2px dashed #0b1f8f; outline-offset: -4px; }
+
+/* Loading screens (messages, contacts, signing in) */
+.msn-loading-pane { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px 18px; color: var(--ink-soft); text-align: center; }
+.msn-loading-pane.small { min-height: 140px; padding: 18px 12px; font-size: 12px; }
+.msn-loading-pane.small .msn-pair { gap: 22px; margin: 10px auto 12px; }
+.msn-loading-pane.small .msn-pair .msn-buddy.big { transform: scale(1.9); animation-name: msn-hop-sm; }
+@keyframes msn-hop-sm { 0%, 60%, 100% { transform: scale(1.9) translateY(0); } 30% { transform: scale(1.9) translateY(-3px); } }
+.msn-send:disabled { opacity: .65; cursor: wait; }

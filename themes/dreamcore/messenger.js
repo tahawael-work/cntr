@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------
-// Messenger (Dreamcore): chat with coworkers who use the counter, like the old instant messengers.
+// Messenger (Dreamcore): chat with friends who use the counter, like the old instant messengers.
 // Type "msn" to open your contact list (it then sits in the taskbar). Double-click someone to talk.
 // Everyone signed in to the counter who opened Messenger once shows up as a contact.
 // Stored in Firebase: msn_users/{your id} (name, status, personal message) and
@@ -29,6 +29,7 @@ const messenger = (() => {
         input.addEventListener('change', async () => {
             const file = input.files[0];
             if (!file) return;
+            toast('Updating picture…');
             try {
                 const img = await createImageBitmap(file), side = Math.min(img.width, img.height), c = document.createElement('canvas');
                 c.width = c.height = 512;
@@ -91,6 +92,7 @@ const messenger = (() => {
         window.open(url, '_blank', 'noopener');
         if (pic.startsWith('data:')) setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
+    const loadingHtml = (label = 'Loading', small = false) => `<div class="msn-signin msn-loading${small ? ' small' : ''}"><span class="msn-pair"><span class="msn-buddy big"></span><span class="msn-buddy big blue"></span></span><p>${label}<span class="msn-dots"></span></p></div>`;
     function formatSeen(p) {
         if (online(p)) return (STATUS[p.status] || 'Online').replace(' (no notifications)', '');
         const ms = p?.seen?.toMillis?.();
@@ -105,7 +107,7 @@ const messenger = (() => {
     const lastRead = () => { try { return JSON.parse(localStorage.getItem('msn_read')) || {}; } catch { return {}; } };
     const markRead = (id, at) => localStorage.setItem('msn_read', JSON.stringify({ ...lastRead(), [id]: at }));
 
-    let cloud = null, people = {}, mine = null, stopPeople = null, stopLast = {}, chats = {}, groups = {}, stopGroups = null, beat = null, started = false;
+    let cloud = null, people = {}, peopleLoaded = false, mine = null, stopPeople = null, stopLast = {}, chats = {}, groups = {}, stopGroups = null, beat = null, started = false;
     const unread = new Map(), told = {};                     // unread messages from each person, newest one you were told about
 
     // ---- the little sounds, made here so nothing has to be downloaded
@@ -154,7 +156,7 @@ const messenger = (() => {
     }
     function drawName() {
         const guess = (cloud?.auth.currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        list.querySelector('.msn-body').innerHTML = `<form class="msn-signin"><span class="msn-buddy big"></span><p>What should your coworkers see?</p><input class="msn-input" maxlength="30" required aria-label="Your name"><button class="msn-btn">Sign in to Messenger</button></form>`;
+        list.querySelector('.msn-body').innerHTML = `<form class="msn-signin"><span class="msn-buddy big"></span><p>What should your friends see?</p><input class="msn-input" maxlength="30" required aria-label="Your name"><button class="msn-btn">Sign in to Messenger</button></form>`;
         const input = list.querySelector('input');
         input.value = guess;
         list.querySelector('form').addEventListener('submit', async e => {
@@ -470,6 +472,7 @@ const messenger = (() => {
     function drawPeople() {
         const box = list.querySelector('.msn-people');
         if (!box) return;
+        if (!peopleLoaded) { box.innerHTML = loadingHtml('Loading contacts', true); return; }
         const find = (list.querySelector('.msn-find')?.value || '').toLowerCase();
         const all = Object.entries(people).filter(([id, p]) => id !== me() && !p.deleted && p.name?.toLowerCase().includes(find)).sort((a, b) => a[1].name.localeCompare(b[1].name));
         const loud = all.filter(([id]) => !isMuted(id));
@@ -506,7 +509,7 @@ const messenger = (() => {
                 return row;
             })];
         }));
-        if (!all.length && !Object.keys(groups).length) box.append(Object.assign(document.createElement('p'), { className: 'msn-empty', textContent: find ? 'No one by that name.' : 'No one else yet. When coworkers open Messenger, they show up here.' }));
+        if (!all.length && !Object.keys(groups).length) box.append(Object.assign(document.createElement('p'), { className: 'msn-empty', textContent: find ? 'No one by that name.' : 'No one else yet. When friends open Messenger, they show up here.' }));
     }
 
     async function saveMe(change) {
@@ -533,6 +536,7 @@ const messenger = (() => {
             <div class="msn-write"><textarea maxlength="1000" aria-label="Message"></textarea><button type="button" class="msn-btn msn-send">Send</button></div>
             <div class="msn-status"></div>`;
         const lines = win.querySelector('.msn-lines'), text = win.querySelector('textarea');
+        lines.innerHTML = loadingHtml('Loading messages', true);
         win.querySelector('.msn-to b').textContent = p.name;
         const themPic = win.querySelector('.msn-pic.them');
         themPic.title = isGroup(id) ? 'Group info' : 'View profile';
@@ -559,7 +563,7 @@ const messenger = (() => {
         };
         const stageFile = async file => {
             if (!file) return;
-            status(win, 'Preparing file…');
+            status(win, 'Preparing file', true);
             try {
                 const att = await prepareAttachment(file);
                 setPending(att);
@@ -590,15 +594,27 @@ const messenger = (() => {
             e.preventDefault();
             stageFile(f);
         });
+        const sendBtn = win.querySelector('.msn-send');
         const send = async (extra = {}) => {
             const words = text.value.trim();
             const file = extra.nudge ? null : pendingFile;
             if (!words && !extra.nudge && !file) return;
             text.value = '';
             setPending(null);
+            sendBtn.disabled = true;
+            status(win, file ? 'Uploading file' : 'Sending', true);
             const payload = { from: me(), ...(isGroup(id) ? {} : { to: id }), text: words, at: cloud.serverTimestamp(), ...(file ? { file } : {}), ...extra };
-            try { await cloud.addDoc(cloud.collection(cloud.db, ...msgs(id)), payload); }
-            catch (error) { console.warn('Not sent: ', error); text.value ||= words; if (file) setPending(file); status(win, "Your message couldn't be sent."); }
+            try {
+                await cloud.addDoc(cloud.collection(cloud.db, ...msgs(id)), payload);
+                status(win, '');
+            } catch (error) {
+                console.warn('Not sent: ', error);
+                text.value ||= words;
+                if (file) setPending(file);
+                status(win, "Your message couldn't be sent.");
+            } finally {
+                sendBtn.disabled = false;
+            }
         };
         win.querySelector('.msn-send').addEventListener('click', () => send());
         text.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
@@ -628,7 +644,9 @@ const messenger = (() => {
         const q = cloud.query(cloud.collection(cloud.db, ...msgs(id)), cloud.orderBy('at'), cloud.limitToLast(60));
         chat.stop = cloud.onSnapshot(q, snap => {
             const fresh = chat.first ? [] : snap.docChanges().filter(c => c.type === 'added').map(c => c.doc.data());
-            lines.replaceChildren(...snap.docs.flatMap((d, i) => {
+            if (!snap.docs.length) {
+                lines.innerHTML = `<p class="msn-empty">No messages yet.</p>`;
+            } else lines.replaceChildren(...snap.docs.flatMap((d, i) => {
                 const m = d.data(), prev = snap.docs[i - 1]?.data();
                 const who = m.from === me() ? (mine?.name || 'Me') : (people[m.from]?.name || (p.members ? 'Someone' : p.name));
                 if (m.system) return [Object.assign(document.createElement('p'), { className: 'msn-nudged', textContent: m.text || '' })];
@@ -677,7 +695,13 @@ const messenger = (() => {
         try { await cloud.addDoc(cloud.collection(cloud.db, ...msgs(id)), { from: me(), text, at: cloud.serverTimestamp(), system: true }); }
         catch (error) { console.warn('Could not announce: ', error); }
     };
-    const status = (win, words) => { const s = win.querySelector('.msn-status'); s.textContent = words; clearTimeout(s.timer); s.timer = setTimeout(() => { s.textContent = ''; }, 5000); };
+    const status = (win, words, busy = false) => {
+        const s = win.querySelector('.msn-status');
+        s.textContent = words;
+        if (busy && words) s.append(Object.assign(document.createElement('span'), { className: 'msn-dots' }));
+        clearTimeout(s.timer);
+        if (!busy && words) s.timer = setTimeout(() => { s.textContent = ''; }, 5000);
+    };
     function markSeen(id) {
         unread.delete(id);
         drawCount();
@@ -772,7 +796,7 @@ const messenger = (() => {
     // ---- turning on
     async function start() {
         if (!me()) { drawSignedOut(); return; }
-        if (!started) list.querySelector('.msn-body').innerHTML = `<div class="msn-signin msn-loading"><span class="msn-pair"><span class="msn-buddy big"></span><span class="msn-buddy big blue"></span></span><p>Signing in<span class="msn-dots"></span></p></div>`;
+        if (!started) list.querySelector('.msn-body').innerHTML = loadingHtml('Signing in');
         cloud ??= await getCloud();
         if (!cloud) { console.warn('Messenger: no connection to Firebase'); drawRetry(); return; }
         await cloud.auth.authStateReady();
@@ -790,7 +814,9 @@ const messenger = (() => {
         }
         if (mine?.deleted) { started = false; mine = null; drawDeleted(); return; }
         if (!mine?.name) drawName(); else { drawList(); saveMe({ on: true }); }
+        const peopleWait = setTimeout(() => { if (!peopleLoaded) { peopleLoaded = true; drawPeople(); } }, 2500);
         stopPeople = cloud.onSnapshot(cloud.collection(cloud.db, 'msn_users'), snap => {
+            if (!snap.metadata?.fromCache || snap.docs.length > 1) { peopleLoaded = true; clearTimeout(peopleWait); }
             people = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
             if (people[me()]) mine = { ...people[me()], ...mine, seen: people[me()].seen };
             Object.keys(people).filter(id => id !== me()).forEach(watchLast);
@@ -814,7 +840,7 @@ const messenger = (() => {
     function stop() {
         started = false;
         dialog?.remove(); dialog = null; Object.values(briefs).forEach(w => w.remove()); briefs = {}; stopPeople?.(); stopGroups?.(); Object.values(stopLast).forEach(s => s()); Object.values(chats).forEach(c => { c.stop?.(); c.win.remove(); });
-        stopPeople = stopGroups = null; stopLast = {}; chats = {}; people = {}; groups = {}; mine = null;
+        stopPeople = stopGroups = null; stopLast = {}; chats = {}; people = {}; peopleLoaded = false; groups = {}; mine = null;
         unread.clear(); drawCount();
         clearInterval(beat);
     }

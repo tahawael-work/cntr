@@ -30,6 +30,7 @@
     "counter/code/sign-in.js",
     "counter/code/keyboard.js",
     "themes/dreamcore/pinball.js",
+    "themes/dreamcore/minesweeper.js",
     "themes/dreamcore/messenger.js",
     "counter/code/start.js",
     "counter/code/work-links.js",

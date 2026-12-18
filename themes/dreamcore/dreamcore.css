@@ -162,6 +162,23 @@ button { touch-action: manipulation; }
 #pinballFrame { flex: 1; width: 100%; min-height: 0; margin-top: 3px; border: 0; background: #000000; box-shadow: var(--down); }
 :root:not([data-theme="dream"]) :is(#pinballWin, #pinballTask) { display: none !important; }
 
+/* --- Easter egg: type "mines" (minesweeper.js). Its own window: drag the title bar, – puts it in the taskbar --- */
+#minesweeperWin { display: flex; flex-direction: column; width: 232px; height: 332px; }
+[data-window].dragging iframe { pointer-events: none; }   /* a game inside would swallow the mouse */
+#minesweeperBar { zoom: 1 !important; position: relative; flex: none; display: flex; align-items: center; gap: 0; padding: 0; margin: 2px 0 0; background: var(--face); }
+#minesweeperBar > button { padding: 3px 7px; border: 0; background: none; color: var(--ink); font: 400 12px/18px var(--ui); cursor: pointer; }
+#minesweeperBar > button:hover, #minesweeperBar > button.open { background: var(--primary); color: var(--on-primary); }
+#minesweeperBar .ms-menu { position: absolute; left: 0; top: 100%; z-index: 20; min-width: 156px; padding: 3px; border: 1px solid #111111; background: var(--face); box-shadow: var(--up), 3px 3px 0 rgba(0, 0, 0, .35); color: #111111; }
+#minesweeperBar .ms-menu[hidden] { display: none; }
+#minesweeperBar .ms-menu button { position: relative; display: block; width: 100%; padding: 4px 10px 4px 24px; border: 0; background: none; color: #111111; font: 400 12px/16px var(--ui); text-align: left; cursor: pointer; }
+#minesweeperBar .ms-menu button:hover { background: var(--primary); color: var(--on-primary); }
+#minesweeperBar .ms-menu button .chk { position: absolute; left: 8px; font-weight: 700; }
+#minesweeperBar .ms-menu hr { margin: 3px 2px; border: 0; border-top: 1px solid #8b877e; box-shadow: 0 1px 0 #ffffff; }
+#minesweeperBar .ms-help { left: 44px; min-width: 190px; padding: 6px 10px; font: 400 12px/18px var(--ui); }
+#minesweeperBar .ms-help div { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; }
+#minesweeperFrame { flex: 1; width: 100%; min-height: 0; margin-top: 2px; border: 0; background: #c0c0c0; box-shadow: var(--down); }
+:root:not([data-theme="dream"]) :is(#minesweeperWin, #minesweeperTask) { display: none !important; }
+
 /* The desk: every window has its own fixed spot (windows.js). Nothing scrolls, shrinks or pushes another; what doesn't fit is cut off */
 [data-theme="dream"] body { overflow: hidden; }
 [data-desk="free"] .container { height: 100vh; min-height: 0; padding: 0; overflow: clip; }

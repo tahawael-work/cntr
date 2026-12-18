@@ -4,6 +4,21 @@
        allow read: if request.auth != null;
        allow write: if request.auth != null && request.auth.uid == uid;
      }
+     match /msn_groups/{group} {
+       allow read: if request.auth != null && request.auth.uid in resource.data.members;
+       allow create: if request.auth != null && request.auth.uid in request.resource.data.members
+                     && request.resource.data.owner == request.auth.uid;
+       // add people, leave (remove yourself); only the owner can remove others or hand over ownership
+       allow update: if request.auth != null && request.auth.uid in resource.data.members
+                     && (request.auth.uid == resource.data.get('owner', resource.data.by)
+                         || (request.resource.data.get('owner', '') == resource.data.get('owner', '')
+                             && request.resource.data.members.toSet().hasAll(resource.data.members.toSet().difference([request.auth.uid].toSet()))));
+     }
+     match /msn_groups/{group}/messages/{message} {
+       allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/msn_groups/$(group)).data.members;
+       allow create: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/msn_groups/$(group)).data.members
+                     && request.resource.data.from == request.auth.uid;
+     }
      match /msn_chats/{chat}/messages/{message} {
        allow read: if request.auth != null && request.auth.uid in chat.split('_');
        allow create: if request.auth != null && request.auth.uid in chat.split('_')
@@ -109,9 +124,10 @@
 
 /* Display pictures */
 .msn-pic { background-position: center; background-size: cover; }
-.msn-mypic { padding: 0; cursor: pointer; }
-.msn-mypic:hover { outline: 2px dotted #0b1f8f; outline-offset: 1px; }
+.msn-mypic, .msn-pic.them { padding: 0; cursor: pointer; }
+.msn-mypic:hover, .msn-pic.them:is(:hover, :focus-visible) { outline: 2px dotted #0b1f8f; outline-offset: 1px; }
 .msn-win button.msn-mypic { font: 700 24px/1 var(--ui); color: #ffffff; }
+.msn-win button.msn-pic.them { font: 700 14px/1 var(--ui); color: #ffffff; }
 
 /* Unread: bold name with a count */
 .msn-count { display: inline-block; min-width: 16px; margin-left: 6px; padding: 0 4px; border-radius: 8px; background: #8e0b12; color: #ffffff; font: 700 11px/16px var(--ui); font-style: normal; text-align: center; }
@@ -132,3 +148,45 @@
 .msn-dots::after { content: ""; display: inline-block; width: 1.5em; text-align: left; animation: msn-dots 1.2s steps(4) infinite; }
 @keyframes msn-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 
+
+/* Groups: the member picker when making one */
+.msn-pick { width: 100%; max-height: 200px; overflow-y: auto; padding: 4px 6px; background: #ffffff; box-shadow: var(--down); text-align: left; }
+.msn-pick label { display: block; padding: 2px 0; }
+.msn-foot .msn-link + .msn-link { margin-left: 12px; }
+.msn-dialog { width: 280px; height: min(380px, calc(100vh - 90px)); }
+
+/* Profile and group brief dialogs */
+.msn-brief { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 12px 10px 8px; }
+.msn-brief-head { display: flex; align-items: center; gap: 12px; }
+.msn-brief-head .msn-pic, .msn-face.big { flex: none; width: 84px; height: 84px; font-size: 36px; }
+.msn-win .msn-brief-head button.msn-mypic { font-size: 36px; }
+.msn-face.big .msn-dot { right: -2px; bottom: -2px; width: 14px; height: 14px; }
+.msn-brief-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.msn-brief-name { overflow: hidden; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.msn-brief-status { color: var(--ink-soft); font-size: 12px; }
+.msn-brief-links { display: flex; gap: 10px; margin-top: 2px; }
+.msn-brief-label { color: #0b1f8f; font-size: 11px; font-weight: 700; }
+.msn-brief-box { padding: 6px 8px; background: #ffffff; box-shadow: var(--down); }
+.msn-brief-note { margin-top: 2px !important; overflow-wrap: anywhere; white-space: pre-wrap; }
+.msn-brief-empty { color: var(--ink-soft); font-style: italic; }
+.msn-brief-members { flex: 1; min-height: 0; overflow-y: auto; padding: 4px; background: #ffffff; border: solid #3d3b37; border-width: 1px 0 0 1px; box-shadow: -1px -1px 0 #6f6c65, 1px 1px 0 #ffffff; }
+.msn-brief-member { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; column-gap: 6px; padding: 3px 4px; }
+.msn-brief-member .msn-face { grid-row: 1; }
+.msn-brief-member b { overflow: hidden; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+.msn-brief-member small { color: var(--ink-soft); font-size: 11px; }
+.msn-brief-actions { display: flex; justify-content: center; margin-top: auto; padding-top: 4px; }
+
+/* File & meme attachments */
+.msn-pending { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 4px 6px; background: #e4e1d9; box-shadow: var(--down); font-size: 12px; }
+.msn-pending[hidden] { display: none; }
+.msn-pending img { max-width: 44px; max-height: 36px; border: 1px solid #5c5a55; object-fit: cover; }
+.msn-pending-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.msn-pending-x { width: 20px; height: 20px; padding: 0; border: 0; background: var(--face); box-shadow: var(--up); font-weight: 700; line-height: 1; }
+.msn-pending-x:active { box-shadow: var(--down); }
+.msn-attach-box { margin: 3px 0 4px 14px; }
+.msn-attach-img { display: block; max-width: min(260px, 100%); max-height: 220px; border: 1px solid #5c5a55; background: #ffffff; cursor: zoom-in; object-fit: contain; }
+.msn-attach-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px; border: 0; background: var(--face); box-shadow: var(--up); font-size: 12px; text-align: left; }
+.msn-attach-file:active { box-shadow: var(--down); }
+.msn-file-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #0b1f8f; text-decoration: underline; }
+.msn-attach-file small { flex: none; color: var(--ink-soft); }
+.msn-drop .msn-talk { outline: 2px dashed #0b1f8f; outline-offset: -4px; }

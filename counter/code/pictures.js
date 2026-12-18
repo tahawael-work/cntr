@@ -203,11 +203,14 @@ const pictures = (() => {
         title.textContent = 'Change the picture';
         $('picMenu').replaceChildren(title,
             ...EVERY.map(([n, text]) => item(text, () => { localStorage.setItem('pic_every', n); label(); wait(); }, n === every())),
-            line, item('Add pictures…', () => $('picFiles').click()), item('Manage pictures…', gallery),
+            line,  item('Manage pictures…', gallery),
             item('Move the number', flip),
             ...(pic?.id ? [item('Remove this picture', () => remove(pic))] : []));
         if (banner()) dropDown();
     }
+
+    // item('Add pictures…', () => $('picFiles').click()),
+
     // Dreamcore: the buttons sit on the banner, which cuts off anything sticking out of it.
     // So the menu opens just outside it, under the picture button
     function dropDown() {

@@ -49,6 +49,203 @@ const messenger = (() => {
         r.onerror = () => rej(r.error || new Error('Could not read file'));
         r.readAsDataURL(file);
     });
+    // Pure-JS GIF89a encoder + progressive compressor (keeps oversized GIFs animated inside Firestore's 1 MB limit)
+    function lzwEncode(indices, minCodeSize = 8) {
+        const clear = 1 << minCodeSize, eoi = clear + 1;
+        let codeSize = minCodeSize + 1, nextCode = eoi + 1;
+        let dict = new Map();
+        const bytes = [];
+        let acc = 0, bits = 0;
+        const emit = code => {
+            acc |= code << bits;
+            bits += codeSize;
+            while (bits >= 8) { bytes.push(acc & 255); acc >>>= 8; bits -= 8; }
+        };
+        const reset = () => {
+            dict = new Map();
+            codeSize = minCodeSize + 1;
+            nextCode = eoi + 1;
+        };
+        emit(clear);
+        let prefix = indices[0] || 0;
+        for (let i = 1; i < indices.length; i++) {
+            const k = indices[i];
+            const key = (prefix << 8) | k;
+            if (dict.has(key)) {
+                prefix = dict.get(key);
+            } else {
+                emit(prefix);
+                if (nextCode < 4096) {
+                    dict.set(key, nextCode++);
+                    if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+                } else {
+                    emit(clear);
+                    reset();
+                }
+                prefix = k;
+            }
+        }
+        emit(prefix);
+        emit(eoi);
+        if (bits > 0) bytes.push(acc & 255);
+        return bytes;
+    }
+    // Fast adaptive median-cut 256-color palette builder (keeps anime/photos crisp with no harsh banding)
+    function buildPalette(pixelsList, maxColors = 256) {
+        const samples = [];
+        const totalPx = pixelsList.reduce((s, p) => s + (p.length >> 2), 0);
+        const stride = Math.max(1, Math.floor(totalPx / 24000));
+        for (const px of pixelsList) {
+            for (let i = 0; i < px.length; i += 4 * stride) {
+                samples.push([px[i], px[i + 1], px[i + 2]]);
+            }
+        }
+        if (!samples.length) return [[0, 0, 0]];
+        const boxes = [samples];
+        while (boxes.length < maxColors) {
+            let bestIdx = -1, bestRange = -1, bestCh = 0;
+            for (let i = 0; i < boxes.length; i++) {
+                const b = boxes[i];
+                if (b.length < 2) continue;
+                let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
+                for (let j = 0; j < b.length; j++) {
+                    const c = b[j];
+                    if (c[0] < minR) minR = c[0]; if (c[0] > maxR) maxR = c[0];
+                    if (c[1] < minG) minG = c[1]; if (c[1] > maxG) maxG = c[1];
+                    if (c[2] < minB) minB = c[2]; if (c[2] > maxB) maxB = c[2];
+                }
+                const rR = maxR - minR, rG = maxG - minG, rB = maxB - minB;
+                const rng = Math.max(rR, rG, rB);
+                if (rng > bestRange) { bestRange = rng; bestIdx = i; bestCh = rng === rG ? 1 : rng === rR ? 0 : 2; }
+            }
+            if (bestIdx < 0 || bestRange === 0) break;
+            const box = boxes.splice(bestIdx, 1)[0];
+            box.sort((a, b) => a[bestCh] - b[bestCh]);
+            const mid = box.length >> 1;
+            boxes.push(box.slice(0, mid), box.slice(mid));
+        }
+        const pal = boxes.map(b => {
+            let r = 0, g = 0, bl = 0;
+            for (let i = 0; i < b.length; i++) { r += b[i][0]; g += b[i][1]; bl += b[i][2]; }
+            return [Math.round(r / b.length), Math.round(g / b.length), Math.round(bl / b.length)];
+        });
+        while (pal.length < 256) pal.push([0, 0, 0]);
+        return pal;
+    }
+    function makeColorMapper(pal) {
+        const cache = new Int16Array(32768).fill(-1);
+        return (r, g, b) => {
+            const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+            let hit = cache[key];
+            if (hit >= 0) return hit;
+            let best = 0, bestD = Infinity;
+            for (let i = 0; i < pal.length; i++) {
+                const c = pal[i], dr = r - c[0], dg = g - c[1], db = b - c[2];
+                const d = dr * dr * 2 + dg * dg * 4 + db * db * 3; // perceptual weighting
+                if (d < bestD) { bestD = d; best = i; if (!d) break; }
+            }
+            cache[key] = best;
+            return best;
+        };
+    }
+    function encodeGif(frames, w, h, palette) {
+        const out = [];
+        const pushStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+        const push16 = v => { out.push(v & 255, (v >>> 8) & 255); };
+        pushStr('GIF89a');
+        push16(w); push16(h);
+        out.push(0xF7, 0, 0); // 256-color global palette
+        for (let i = 0; i < 256; i++) {
+            const c = palette[i] || [0, 0, 0];
+            out.push(c[0], c[1], c[2]);
+        }
+        // NETSCAPE2.0 infinite loop
+        out.push(0x21, 0xFF, 0x0B); pushStr('NETSCAPE2.0'); out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+        for (const f of frames) {
+            const delay = Math.max(2, Math.round((f.delayMs || 100) / 10));
+            out.push(0x21, 0xF9, 0x04, 0x04); push16(delay); out.push(0, 0);
+            out.push(0x2C); push16(0); push16(0); push16(w); push16(h); out.push(0);
+            out.push(8); // LZW min code size
+            const data = lzwEncode(f.idx, 8);
+            for (let i = 0; i < data.length; i += 255) {
+                const chunk = data.slice(i, i + 255);
+                out.push(chunk.length, ...chunk);
+            }
+            out.push(0);
+        }
+        out.push(0x3B);
+        return new Uint8Array(out);
+    }
+    async function compressGif(file) {
+        // Prefer animated re-encode via ImageDecoder (Chrome/Edge/Opera)
+        if (typeof ImageDecoder === 'function') {
+            let decoder = null;
+            try {
+                const buf = await file.arrayBuffer();
+                decoder = new ImageDecoder({ data: buf, type: 'image/gif' });
+                await decoder.tracks.ready;
+                const track = decoder.tracks.selectedTrack;
+                const total = Math.max(1, track.frameCount || 1);
+                const first = await decoder.decode({ frameIndex: 0 });
+                const srcW = first.image.displayWidth, srcH = first.image.displayHeight;
+                first.image.close();
+                const attempts = [
+                    { maxSide: 480, maxFrames: 40 },
+                    { maxSide: 400, maxFrames: 32 },
+                    { maxSide: 340, maxFrames: 26 },
+                    { maxSide: 280, maxFrames: 22 },
+                    { maxSide: 220, maxFrames: 18 },
+                    { maxSide: 180, maxFrames: 14 },
+                    { maxSide: 144, maxFrames: 10 }
+                ];
+                for (const { maxSide, maxFrames } of attempts) {
+                    const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+                    const w = Math.max(1, Math.round(srcW * scale)), h = Math.max(1, Math.round(srcH * scale));
+                    const step = Math.max(1, Math.ceil(total / maxFrames));
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    const ctx = c.getContext('2d', { willReadFrequently: true });
+                    const rawFrames = [];
+                    for (let i = 0; i < total; i += step) {
+                        const res = await decoder.decode({ frameIndex: i });
+                        ctx.drawImage(res.image, 0, 0, w, h);
+                        const px = ctx.getImageData(0, 0, w, h).data;
+                        const delayMs = Math.max(30, Math.round((res.image.duration || 80000) / 1000) * step);
+                        res.image.close();
+                        rawFrames.push({ px, delayMs });
+                    }
+                    const palette = buildPalette(rawFrames.map(f => f.px), 256);
+                    const mapColor = makeColorMapper(palette);
+                    const frames = rawFrames.map(({ px, delayMs }) => {
+                        const idx = new Uint8Array(w * h);
+                        for (let p = 0, q = 0; p < px.length; p += 4, q++) idx[q] = mapColor(px[p], px[p + 1], px[p + 2]);
+                        return { idx, delayMs };
+                    });
+                    const bytes = encodeGif(frames, w, h, palette);
+                    if (bytes.length <= MAX_GIF_BYTES) {
+                        const blob = new Blob([bytes], { type: 'image/gif' });
+                        const data = await readDataUrl(blob);
+                        return { name: file.name || 'meme.gif', type: 'image/gif', size: bytes.length, data };
+                    }
+                }
+            } catch (err) {
+                console.warn('Animated GIF compress failed, falling back to still JPEG:', err);
+            } finally {
+                try { decoder?.close(); } catch { /* fine */ }
+            }
+        }
+        // Fallback: compress first frame to JPEG so the meme can still be sent
+        const img = await createImageBitmap(file);
+        const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const data = c.toDataURL('image/jpeg', .72);
+        const name = (file.name || 'meme').replace(/\.[^.]+$/, '') + '.jpg';
+        toast('GIF was compressed to a still image to fit.');
+        return { name, type: 'image/jpeg', size: Math.round(data.length * .75), data };
+    }
     async function prepareAttachment(file) {
         if (!file) return null;
         const type = file.type || 'application/octet-stream';
@@ -75,8 +272,8 @@ const messenger = (() => {
                 throw e;
             }
         }
-        const limit = type === 'image/gif' ? MAX_GIF_BYTES : MAX_FILE_BYTES;
-        if (file.size > limit) throw new Error(`${type === 'image/gif' ? 'GIF' : 'File'} is too big (max ${formatSize(limit)}).`);
+        if (type === 'image/gif' && file.size > MAX_GIF_BYTES) return compressGif(file);
+        if (file.size > (type === 'image/gif' ? MAX_GIF_BYTES : MAX_FILE_BYTES)) throw new Error(`File is too big (max ${formatSize(MAX_FILE_BYTES)}).`);
         return { name: file.name || (isImg ? 'image' : 'file'), type, size: file.size, data: await readDataUrl(file) };
     }
     function dataUrlToBlob(dataUrl) {
@@ -329,7 +526,8 @@ const messenger = (() => {
             const isSelf = mid === me();
             const person = isSelf ? (mine || people[mid]) : people[mid];
             const status = online(person) ? person.status : 'offline';
-            const row = Object.assign(document.createElement('div'), { className: 'msn-brief-member' });
+            const row = Object.assign(document.createElement('button'), { type: 'button', className: 'msn-brief-member', title: `View ${person?.name || 'Someone'}'s profile` });
+            row.addEventListener('click', () => drawUserBrief(mid));
             row.innerHTML = `<span class="msn-face"><span class="msn-pic small"></span><i class="msn-dot ${status}"></i></span><b></b><small></small>`;
             paintPic(row.querySelector('.msn-pic'), person || { name: 'Someone' });
             row.querySelector('b').textContent = (person?.name || 'Someone') + (isSelf ? ' (you)' : '');
@@ -419,9 +617,19 @@ const messenger = (() => {
         const g = groups[id];
         if (!g) return;
         const body = dialogBody('Kick');
-        body.innerHTML = `<form class="msn-signin"><p></p><input class="msn-input msn-pickfind" placeholder="Search people..." aria-label="Search people"><div class="msn-pick"></div><button class="msn-btn">Kick</button><button type="button" class="msn-btn msn-no">Cancel</button></form>`;
+        body.innerHTML = `<form class="msn-signin"><p></p><input class="msn-input msn-pickfind" placeholder="Search people..." aria-label="Search people"><label style="width:100%;text-align:left;font-size:12px;"><input type="checkbox" class="msn-pickall"> Select all</label><div class="msn-pick"></div><button class="msn-btn">Kick</button><button type="button" class="msn-btn msn-no">Cancel</button></form>`;
         body.querySelector('p').textContent = `Remove people from ${g.name}`;
         const checked = pickPeople(body, g.members.map(m => [m, { name: m === me() ? `${mine?.name || 'Me'} (you)` : people[m]?.name || 'Someone' }]));
+        const allBox = body.querySelector('.msn-pickall'), pickEl = body.querySelector('.msn-pick'), findEl = body.querySelector('.msn-pickfind');
+        const visibleBoxes = () => [...pickEl.querySelectorAll('label')].filter(l => l.style.display !== 'none').map(l => l.querySelector('input'));
+        const syncAll = () => {
+            const boxes = visibleBoxes(), n = boxes.filter(b => b.checked).length;
+            allBox.checked = boxes.length > 0 && n === boxes.length;
+            allBox.indeterminate = n > 0 && n < boxes.length;
+        };
+        allBox.addEventListener('change', () => { visibleBoxes().forEach(b => { b.checked = allBox.checked; }); syncAll(); });
+        pickEl.addEventListener('change', syncAll);
+        findEl.addEventListener('input', syncAll);
         body.querySelector('.msn-no').addEventListener('click', closeDialog);
         body.querySelector('form').addEventListener('submit', async e => {
             e.preventDefault();

@@ -40,7 +40,7 @@ setInterval(updateTimer, 1000);
 applyMotion();
 ['version', 'version2'].forEach(id => { if ($(id)) $(id).textContent = VERSION; });
 applyTheme(localStorage.getItem('theme'));
-setLeftVisibility(localStorage.getItem('leftVisible') !== '0');
+setLeftVisibility(true);       // every window has its own – now
 updateEstimation();
 updateUI();
 updateTimer();

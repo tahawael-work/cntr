@@ -191,19 +191,19 @@
 :is([data-theme="space"], [data-theme="cute"]) #themeMenu #lookList button::before { left: 7px !important; }
 :is([data-theme="space"], [data-theme="cute"]) .theme-more { display: block; margin: 0; padding: 5px 0 0; border-top: 1px solid var(--s-ln); box-shadow: none; }
 :is([data-theme="space"], [data-theme="cute"]) #extraTools:not([hidden]) { position: absolute; left: 50%; top: 40px; bottom: auto; z-index: 8 !important; width: 380px; margin: 0 0 0 -190px; padding: 14px; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#extraTools, #signIn, #autoAux, #pasteBox, #breakSetup) { border: 2px solid var(--s-ln); border-radius: min(var(--s-rad), 12px); background: var(--s-pbg); box-shadow: 0 0 0 3px #00000055, 0 18px 40px rgba(0, 0, 0, .55); color: var(--s-tx); }
-:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #breakSetup) { padding: 14px 8px 18px; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#extraTools, #signIn, #autoAux, #pasteBox, #breakSetup) .calendar-header { min-height: 0; padding: 0 12px; background: none !important; color: var(--s-pk) !important; font: 700 16px/26px var(--ui); }
+:is([data-theme="space"], [data-theme="cute"]) :is(#extraTools, #signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) { border: 2px solid var(--s-ln); border-radius: min(var(--s-rad), 12px); background: var(--s-pbg); box-shadow: 0 0 0 3px #00000055, 0 18px 40px rgba(0, 0, 0, .55); color: var(--s-tx); }
+:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) { padding: 14px 8px 18px; }
+:is([data-theme="space"], [data-theme="cute"]) :is(#extraTools, #signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) .calendar-header { min-height: 0; padding: 0 12px; background: none !important; color: var(--s-pk) !important; font: 700 16px/26px var(--ui); }
 :is([data-theme="space"], [data-theme="cute"]) #extraTools > .calendar-header { display: none; }
 :is([data-theme="space"], [data-theme="cute"]) #extraTools .calendar-header { padding: 0 4px; }
 :is([data-theme="space"], [data-theme="cute"]) #extraClose { position: absolute; right: 8px; top: 6px; z-index: 1; width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--s-tx); font: 700 20px/30px var(--ui); cursor: pointer; }
 :is([data-theme="space"], [data-theme="cute"]) :is(.tool-log, .tool-wait) { padding: 0; border: 0; background: none; box-shadow: none; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #breakSetup, #extraTools, .b-why) .manual-input { border: 2px solid; border-color: var(--s-ve); border-radius: var(--s-br); background: var(--s-vb); box-shadow: none; color: var(--s-vt); }
+:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup, #extraTools, .b-why) .manual-input { border: 2px solid; border-color: var(--s-ve); border-radius: var(--s-br); background: var(--s-vb); box-shadow: none; color: var(--s-vt); }
 :is([data-theme="space"], [data-theme="cute"]) .manual-input::placeholder { color: inherit; opacity: .72; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #breakSetup) .btn-main { min-height: 34px; padding: 0 14px; border-color: var(--s-onb); background: var(--s-btn); color: #ffffff; font: 700 13px/1 var(--ui); text-shadow: 0 1px 2px #00000055; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #breakSetup) .btn-secondary { border-color: var(--s-be); background: var(--s-bb); color: var(--s-bt); text-shadow: none; }
+:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) .btn-main { min-height: 34px; padding: 0 14px; border-color: var(--s-onb); background: var(--s-btn); color: #ffffff; font: 700 13px/1 var(--ui); text-shadow: 0 1px 2px #00000055; }
+:is([data-theme="space"], [data-theme="cute"]) :is(#signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) .btn-secondary { border-color: var(--s-be); background: var(--s-bb); color: var(--s-bt); text-shadow: none; }
 :is([data-theme="space"], [data-theme="cute"]) .b-mark { border: 2px solid; border-color: var(--s-onb); border-radius: var(--s-br); background: var(--s-btn); color: #ffffff; }
-:is([data-theme="space"], [data-theme="cute"]) :is(#breakSetup, #signIn, #autoAux, #pasteBox) :is(.link-btn, .reset-link) { color: var(--s-pk); }
+:is([data-theme="space"], [data-theme="cute"]) :is(#breakSetup, #signIn, #autoAux, #pasteBox, #galleryBox) :is(.link-btn, .reset-link) { color: var(--s-pk); }
 :is([data-theme="space"], [data-theme="cute"]) .ways input { accent-color: var(--s-pk); }
 :is([data-theme="space"], [data-theme="cute"]) .wait-out output { border-radius: var(--s-br); background: var(--s-lcb); color: var(--s-lcd); }
 :is([data-theme="space"], [data-theme="cute"]) .checkmark { background: var(--s-vb); border: 1px solid var(--s-ln); color: var(--s-vt); box-shadow: none; }

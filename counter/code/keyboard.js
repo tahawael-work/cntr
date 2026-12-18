@@ -4,10 +4,11 @@
 function openModal(id) {
     $(id).classList.add('active');
     $('signinOverlay').classList.add('active');
+    $('signinOverlay').classList.toggle('for-window', $(id).hasAttribute('data-window'));
     [...$(id).querySelectorAll('input, select, textarea')].find(box => box.offsetParent)?.focus({ preventScroll: true });
 }
 function closeModals() {
-    document.querySelectorAll('#signIn, #autoAux, #pasteBox, #breakSetup').forEach(m => {
+    document.querySelectorAll('#signIn, #autoAux, #pasteBox, #breakSetup, #galleryBox').forEach(m => {
         if (m.contains(document.activeElement)) document.activeElement.blur();
         m.classList.remove('active');
     });

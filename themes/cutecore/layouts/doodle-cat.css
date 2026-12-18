@@ -189,8 +189,8 @@
 [data-theme="cute"][data-look="cat"] .day-btn.shift::after { bottom: 4px; background: #17181c; }
 [data-theme="cute"][data-look="cat"] .day-btn.has-data.shift::after { background: #ffffff; }
 [data-theme="cute"][data-look="cat"][data-size="wide"] .c-kit { transform: none; }
-[data-theme="cute"][data-look="cat"] :is(#toast, #signIn, #autoAux, #pasteBox, #breakSetup, #extraTools) { border-width: 4px; font-weight: 700; }
-[data-theme="cute"][data-look="cat"] :is(#signIn, #autoAux, #pasteBox, #breakSetup, #extraTools) :is(.btn-main, p, label, .calendar-header) { font-family: var(--s-f); font-size: 17px; line-height: 20px; }
+[data-theme="cute"][data-look="cat"] :is(#toast, #signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup, #extraTools) { border-width: 4px; font-weight: 700; }
+[data-theme="cute"][data-look="cat"] :is(#signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup, #extraTools) :is(.btn-main, p, label, .calendar-header) { font-family: var(--s-f); font-size: 17px; line-height: 20px; }
 [data-theme="cute"][data-look="cat"] #toast, [data-theme="cute"][data-look="cat"] #toast button { font: 700 18px/22px var(--s-f); }
 [data-theme="cute"][data-look="cat"] :is(.btn-circle:last-child, .chip, .btn-main):focus-visible { outline-color: #c2506a; }
 /* The cat's thoughts: the whole day fits, and the links stay inside the cloud */

@@ -103,5 +103,5 @@
 [data-theme="space"][data-look="diary"] :is(#seek, #breaks .b-foot) { margin: 3px -4px; padding: 0 6px; height: 22px; background: #f3ede1; }
 [data-theme="space"][data-look="diary"] #breaks .b-foot { margin-top: auto; height: auto; }
 [data-theme="space"][data-look="diary"] :is(#themeMenu, #picMenu) button:is(:hover, :focus-visible) { color: #ffffff; }
-[data-theme="space"][data-look="diary"] :is(#extraTools, #signIn, #autoAux, #pasteBox, #breakSetup) .calendar-header { color: #141213 !important; }
+[data-theme="space"][data-look="diary"] :is(#extraTools, #signIn, #autoAux, #pasteBox, #galleryBox, #breakSetup) .calendar-header { color: #141213 !important; }
 [data-theme="space"][data-look="diary"] #toast button, [data-theme="space"][data-look="diary"] .b-foot .link-btn { color: #b3121b; }

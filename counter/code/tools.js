@@ -10,10 +10,6 @@ const ICON = {
 
 function setLeftVisibility(visible) {
     document.querySelector('.lmaoaoa').classList.toggle('menu-hidden', !visible);
-    const btn = $('toggle-left-btn');
-    btn.innerHTML = visible ? ICON.close : ICON.open;
-    btn.title = visible ? 'Hide the other windows' : 'Show the other windows';
-    btn.setAttribute('aria-expanded', visible);
     localStorage.setItem('leftVisible', visible ? '1' : '0');
     drawWindows();
     placeWindows();

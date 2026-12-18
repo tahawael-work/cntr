@@ -3,7 +3,7 @@
 // The game is not in this repository. It is read from 3DPinballSpaceCadet/3DPinballSpaceCadet.js
 // next to test.html on your own PC (that folder is in .gitignore). Where the file isn't there,
 // such as on GitHub, typing the word does nothing.
-// Drag the title bar to move it, the corner to resize it, – puts it in the taskbar, × (or Esc) closes it and stops the game.
+// It's an ordinary window (drag, resize, grid), – puts it in the taskbar, × (or Esc) closes it and stops the game.
 // ------------------------------------------------------------------
 const PINBALL_FILE = '3DPinballSpaceCadet/3DPinballSpaceCadet.js';
 
@@ -41,25 +41,12 @@ const pinWin = $('pinballWin'), pinFrame = $('pinballFrame'), pinTask = $('pinba
 const pinballOpen = () => !pinTask.hidden;
 const pinballFocus = () => { pinFrame.focus(); pinFrame.contentWindow?.focus(); };
 
-// Where it is and how big: remembered in this browser. The title bar always stays where you can grab it
-function placePinball(x, y, w, h) {
-    const bar = document.querySelector('.taskbar').offsetHeight;
-    if (w) pinWin.style.width = `${Math.round(Math.min(Math.max(w, 340), innerWidth - 8))}px`;
-    if (h) pinWin.style.height = `${Math.round(Math.min(Math.max(h, 300), innerHeight - bar - 8))}px`;
-    const wide = pinWin.offsetWidth;
-    x = Math.min(Math.max(x ?? (innerWidth - wide) / 2, 90 - wide), innerWidth - 90);
-    y = Math.min(Math.max(y ?? (innerHeight - bar - pinWin.offsetHeight) / 2, 0), innerHeight - bar - 30);
-    pinWin.style.left = `${Math.round(x)}px`;
-    pinWin.style.top = `${Math.round(y)}px`;
-    return { x, y, w: pinWin.offsetWidth, h: pinWin.offsetHeight };
-}
-const pinballNow = () => ({ x: parseFloat(pinWin.style.left), y: parseFloat(pinWin.style.top) });
-const savedPlace = () => { try { return JSON.parse(localStorage.getItem('pinball_place')) || {}; } catch { return {}; } };
+// Where it is and how big is handled like every other window (data-window in windows.js)
 
 function minimizePinball(min) {
     pinWin.hidden = min;
     pinTask.setAttribute('aria-pressed', !min);
-    if (!min) { placePinball(pinballNow().x, pinballNow().y); pinballFocus(); }
+    if (!min) { toFront(pinWin); pinballFocus(); }
 }
 
 async function showPinball(open) {
@@ -75,38 +62,9 @@ async function showPinball(open) {
     pinFrame.srcdoc = pinballPage(src);
     pinTask.hidden = false;
     minimizePinball(false);
-    const { x, y, w, h } = savedPlace();
-    placePinball(x, y, w, h);
     glitch('tear2', 300);
     pinFrame.addEventListener('load', pinballFocus, { once: true });
 }
-
-// Dragging the title bar moves it, dragging the corner resizes it. The game would swallow the mouse
-// when it passes over it, so it's switched off meanwhile. Once a frame at most, so it stays smooth
-function pinballDrag(handle, change) {
-    handle.addEventListener('pointerdown', e => {
-        if (e.button !== 0 || e.target.closest('button')) return;
-        e.preventDefault();
-        const from = { ...pinballNow(), w: pinWin.offsetWidth, h: pinWin.offsetHeight };
-        let at = from, frame = 0, ev = e;
-        pinWin.classList.add('dragging');
-        handle.setPointerCapture(e.pointerId);
-        const move = m => { ev = m; frame ||= requestAnimationFrame(() => { frame = 0; at = change(from, ev.clientX - e.clientX, ev.clientY - e.clientY); }); };
-        const stop = () => {
-            removeEventListener('pointermove', move);
-            ['pointerup', 'pointercancel'].forEach(t => removeEventListener(t, stop));
-            cancelAnimationFrame(frame);
-            at = change(from, ev.clientX - e.clientX, ev.clientY - e.clientY);
-            pinWin.classList.remove('dragging');
-            localStorage.setItem('pinball_place', JSON.stringify(at));
-            pinballFocus();
-        };
-        addEventListener('pointermove', move);
-        ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, stop));
-    });
-}
-pinballDrag(pinWin.querySelector('.calendar-header'), (from, dx, dy) => placePinball(from.x + dx, from.y + dy));
-pinballDrag($('pinballGrip'), (from, dx, dy) => placePinball(from.x, from.y, from.w + dx, from.h + dy));
 
 sequences.pinball = () => { if (root.dataset.theme === 'dream') showPinball(true); };
 $('pinballMin').addEventListener('click', () => minimizePinball(true));
@@ -117,6 +75,5 @@ window.addEventListener('message', e => {
     if (e.data === 'pinball-close') showPinball(false);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pinWin.hidden) showPinball(false); });
-window.addEventListener('resize', () => { if (pinballOpen()) placePinball(pinballNow().x, pinballNow().y, pinWin.offsetWidth, pinWin.offsetHeight); });
 // Another theme: the game stops
 new MutationObserver(() => { if (root.dataset.theme !== 'dream' && pinballOpen()) showPinball(false); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

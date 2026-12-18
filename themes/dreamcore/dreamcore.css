@@ -116,8 +116,6 @@ button { touch-action: manipulation; }
 }
 @media (max-width: 980px) {
   .task { width: auto; }
-  .credits { display: none; }
-  .clock { margin-left: auto; }
 }
 
 /* Short laptop screens, the other themes */
@@ -156,13 +154,12 @@ button { touch-action: manipulation; }
 :root:not([data-theme="dream"]) :is(#gridBtn, #tidyBtn) { display: none !important; }
 
 /* --- Easter egg: type "pinball" (pinball.js). Its own window: drag the title bar, – puts it in the taskbar --- */
-#pinballWin { position: fixed; left: 0; top: 0; z-index: 50;   /* above the windows, under the taskbar and the tape */ display: flex; flex-direction: column; width: min(640px, 96vw); height: min(520px, calc(100vh - var(--bar) - 20px)); padding: 3px; background: var(--face); box-shadow: var(--up), 4px 4px 0 rgba(0, 0, 40, .35); }
-#pinballWin > .calendar-header { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
-#pinballWin.dragging #pinballFrame { pointer-events: none; }
+#pinballWin { display: flex; flex-direction: column; width: 640px; height: 520px; }
+[data-window].dragging iframe { pointer-events: none; }   /* a game inside would swallow the mouse */
 #pinballKeys { flex: none; margin: 3px 0 0; padding: 0 22px 0 6px; overflow: hidden; box-shadow: var(--down); font-size: 12px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); }
 #pinballKeys b { margin-left: 8px; padding: 0 4px; background: #e4e1d9; box-shadow: var(--up); color: var(--ink); font-weight: 700; }
 #pinballKeys b:first-child { margin-left: 0; }
-#pinballFrame { flex: 1; width: 100%; margin-top: 3px; border: 0; background: #000000; box-shadow: var(--down); }
+#pinballFrame { flex: 1; width: 100%; min-height: 0; margin-top: 3px; border: 0; background: #000000; box-shadow: var(--down); }
 :root:not([data-theme="dream"]) :is(#pinballWin, #pinballTask) { display: none !important; }
 
 /* The desk: every window has its own fixed spot (windows.js). Nothing scrolls, shrinks or pushes another; what doesn't fit is cut off */
@@ -172,3 +169,64 @@ button { touch-action: manipulation; }
 [data-desk="free"] #metrics-capture-area { width: 438px; max-width: none; }
 [data-desk="free"].enter .win { animation-name: open-here; }
 @keyframes open-here { from { scale: .6; opacity: 0; } }
+
+/* Pop-up windows (data-window, windows.js): the same frame as every other window */
+[data-theme="dream"] [data-window] { position: fixed !important; inset: 0 auto auto 0 !important; margin: 0 !important; padding: 4px; border: 1px solid #111111; border-radius: 0; background: var(--face); box-shadow: var(--up); transform-origin: 0 0; transition: opacity .1s, visibility .1s !important; filter: url(#vhs); }
+[data-theme="dream"][data-dream="late"] [data-window] { filter: url(#vhs-late); }
+[data-theme="dream"][data-glitch="hit"] [data-window] { filter: url(#vhs-hit); }
+[data-theme="dream"][data-glitch="tear1"] [data-window] { filter: url(#vhs-tear1); }
+[data-theme="dream"][data-glitch="tear2"] [data-window] { filter: url(#vhs-tear2); }
+[data-theme="dream"] :is(.still, .dragging) [data-window], [data-theme="dream"] [data-window].dragging { filter: none !important; }
+[data-theme="dream"] [data-window] > .calendar-header { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+[data-theme="dream"] .signin-overlay.for-window { display: none; }
+:root:not([data-theme="dream"]) [data-window] > .grip, :root:not([data-theme="dream"]) [data-close] { display: none !important; }
+
+/* Resizing scales what's inside a window (--z from windows.js); the title bar and the menu row keep their size */
+[data-desk="free"] .win > :not(.titlebar, .calendar-header, .menubar, .grip, .edge),
+[data-theme="dream"] [data-window] > :not(.calendar-header, .grip, .edge) { zoom: var(--z, 1); }
+/* Resize handles on every edge and corner (invisible) */
+.edge { display: none; }
+[data-desk="free"] .win > .edge, [data-theme="dream"] [data-window] > .edge { display: block; position: absolute; z-index: 4; touch-action: none; }
+.edge-n, .edge-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.edge-e, .edge-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.edge-n { top: -3px; } .edge-s { bottom: -3px; } .edge-e { right: -3px; } .edge-w { left: -3px; }
+.edge-ne, .edge-nw, .edge-sw, .edge-se { width: 10px; height: 10px; }
+.edge-ne { top: -3px; right: -3px; cursor: nesw-resize; } .edge-nw { top: -3px; left: -3px; cursor: nwse-resize; } .edge-sw { bottom: -3px; left: -3px; cursor: nesw-resize; } .edge-se { bottom: -3px; right: -3px; cursor: nwse-resize; }
+[data-desk="free"] .win, [data-theme="dream"] [data-window] { box-sizing: border-box; }
+
+/* The picture buttons on the counter's banner (pictures.js puts them there): back, the menu, next */
+[data-theme="dream"] .hero .pic-wrap { position: absolute; top: 5px; right: 8px; z-index: 2; display: flex; gap: 4px; }
+/* Raised grey buttons like the rest of the desktop, pressed in while held */
+[data-theme="dream"] .pic-wrap > button { display: grid; place-items: center; width: 24px; height: 22px; padding: 0; border: 1px solid #1c1c1c; border-radius: 0; background: var(--face) center / 10px no-repeat; box-shadow: var(--up); cursor: pointer; }
+[data-theme="dream"] .pic-wrap > button:hover { background-color: #dcd9d0; }
+[data-theme="dream"] .pic-wrap > button:active { box-shadow: var(--down); background-position: calc(50% + 1px) calc(50% + 1px); }
+[data-theme="dream"] :is(#prevPic, #nextPic) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M6 9l14 14L6 37zM20 9l14 14-14 14zM36 9h4.500v28H36z' fill='%23111'/%3E%3C/svg%3E"); }
+[data-theme="dream"] #prevPic { transform: scaleX(-1); }
+[data-theme="dream"] #prevPic:active { background-position: calc(50% - 1px) calc(50% + 1px); }   /* it's flipped, so its nudge is too */
+[data-theme="dream"] #picTimer::before { width: 13px; height: 13px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23111' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2.5 3.5h15v13h-15z'/%3E%3Cpath d='M3 14l4.5-4.5 3.5 3.5 2.5-2 3.5 3'/%3E%3C/g%3E%3C/svg%3E"); }
+[data-theme="dream"] #picTimer:active::before { translate: 1px 1px; }
+/* Its menu, like the Themes menu */
+[data-theme="dream"] #picMenu { position: absolute; z-index: 30; width: 190px; padding: 3px; border: 1px solid #111111; background: var(--face); box-shadow: var(--up), 3px 3px 0 rgba(0, 0, 0, .35); color: #111111; }
+[data-theme="dream"] #picMenu button { position: relative; display: block; width: 100%; padding: 4px 10px 4px 26px; border: 0; background: none; color: #111111; font: 400 13px/18px var(--ui); text-align: left; cursor: pointer; }
+[data-theme="dream"] #picMenu button:is(:hover, :focus-visible) { background: var(--primary); color: var(--on-primary); outline: 0; }
+[data-theme="dream"] #picMenu button[aria-checked="true"]::before { content: "\2713"; position: absolute; left: 9px; }
+[data-theme="dream"] #picMenu small { display: block; padding: 3px 10px; color: var(--ink-soft); font: 700 12px/16px var(--ui); }
+[data-theme="dream"] #picMenu hr { margin: 3px 2px; border: 0; border-top: 1px solid #8b877e; box-shadow: 0 1px 0 #ffffff; }
+/* The gallery as a desk window: resizing gives the pictures more room */
+[data-theme="dream"] #galleryBox { display: flex; flex-direction: column; }
+[data-theme="dream"] #galleryBox .gal-body { flex: 1; grid-template-rows: auto 1fr auto; padding-bottom: 4px; }
+[data-theme="dream"] #galleryBox .gal-grid { max-height: none; }
+/* Desk pop-ups (Sign in, Pictures, Messenger) never get a scrollbar of their own: they're sized to what's inside.
+   clip, not hidden, so the resize edges just outside them still work */
+[data-theme="dream"] [data-window] { max-height: none !important; overflow: clip !important; overflow-clip-margin: 6px; }
+/* Windows stay hidden until they're in their spot and size, so they don't show up big and then jump.
+   If that ever doesn't happen, they show anyway after a moment */
+[data-theme="dream"]:not([data-desk]) .win { visibility: hidden; animation: show-anyway 0s 3s forwards; }
+@keyframes show-anyway { to { visibility: visible; } }
+/* Move the number (picture menu): the number goes right, the buttons and picture buttons left */
+[data-theme="dream"][data-number="right"] .hero .controls { flex-direction: row-reverse; }
+[data-theme="dream"][data-number="right"] .hero .label { left: auto; right: 18px; }
+[data-theme="dream"][data-number="right"] .hero :is(.counter-val, .counter-edit) { text-align: right; }
+[data-theme="dream"][data-number="right"] .hero .counter-val span { transform-origin: 100% 0; padding: 0 0 0 8px; }
+[data-theme="dream"][data-number="right"] .hero .pic-wrap { left: 8px; right: auto; }
+

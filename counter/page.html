@@ -63,8 +63,8 @@
 <div class="container">
   <div class="signin-overlay" id="signinOverlay"></div>
 
-  <form class="calendar-wrapper" id="signIn" aria-label="Sign in" onsubmit="return false">
-    <div class="calendar-header"><span>Sign in</span></div>
+  <form class="calendar-wrapper" id="signIn" aria-label="Sign in" onsubmit="return false" data-window>
+    <div class="calendar-header"><span>Sign in</span><button type="button" class="win-btn" data-close aria-label="Close" title="Close">&times;</button></div>
     <input type="email" id="email" placeholder="Email" class="manual-input" autocomplete="username" required>
     <input type="password" id="password" placeholder="Password" class="manual-input" autocomplete="current-password" required>
     <div class="button-container">
@@ -93,6 +93,11 @@
     </div>
     <p class="aux-or">No console: drag this to your bookmarks bar once, then click it on the Finesse tab and pick the status and time there.</p>
     <a class="b-mark" id="auxMark" href="#">Status</a>
+  </div>
+
+  <div class="calendar-wrapper" id="galleryBox" role="dialog" aria-label="Pictures" data-window data-resize="free">
+    <div class="calendar-header"><span>Pictures</span><button type="button" class="win-btn" data-close aria-label="Close" title="Close">&times;</button></div>
+    <div class="gal-body"></div>
   </div>
 
   <div class="calendar-wrapper" id="pasteBox" role="dialog" aria-label="Paste or clear data">
@@ -155,7 +160,7 @@
 
     <section class="tool breaks win" id="breaks" aria-label="Breaks">
       <div class="ghosts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="calendar-header"><span id="bTitle">Breaks</span><button class="win-btn" data-hide="breaks" aria-label="Hide breaks" title="Hide">&times;</button></div>
+      <div class="calendar-header"><span id="bTitle">Breaks</span><button class="win-btn" data-hide="breaks" aria-label="Minimize breaks" title="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.600" aria-hidden="true"><path d="M1 10h8"/></svg></button><button class="win-btn" disabled aria-label="Close (not available)" title="Can't be closed">&times;</button></div>
       <div id="bHead" hidden>
         <svg class="warn" width="34" height="34" viewBox="0 0 38 38" aria-hidden="true"><path d="M19 4L35 33H3Z" fill="#ffd93b" stroke="#1c1c1c" stroke-width="2" stroke-linejoin="round"/><path d="M19 14V23M19 27.5V28" stroke="#111" stroke-width="3.6" stroke-linecap="round"/></svg>
         <svg class="stop" width="34" height="34" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="16.5" fill="#e3121b" stroke="#4c0509" stroke-width="2"/><path d="M12.5 12.500L25.5 25.5M25.5 12.5L12.5 25.5" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>
@@ -193,7 +198,7 @@
     </div>
 
     <div class="calendar-wrapper win" id="daysWin">
-      <div class="calendar-header"><span>Days</span><small id="worked" class="aero-only"></small><button class="win-btn" data-hide="daysWin" aria-label="Hide days" title="Hide">&times;</button></div>
+      <div class="calendar-header"><span>Days</span><small id="worked" class="aero-only"></small><button class="win-btn" data-hide="daysWin" aria-label="Minimize days" title="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.600" aria-hidden="true"><path d="M1 10h8"/></svg></button><button class="win-btn" disabled aria-label="Close (not available)" title="Can't be closed">&times;</button></div>
       <div class="calendar-grid" id="calendar-grid"></div>
       <div class="days-foot">
         <button class="btn-main btn-secondary select-all-btn" id="selectAll">Select all</button>
@@ -209,16 +214,16 @@
       <button class="editbtn" aria-label="Rename" data-no-shot>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.5a2.1 2.1 0 0 1 3.5 3L8 19l-5 1.5L4.5 15.5z"/></svg>
         </button>
-      <button id="toggle-left-btn" class="win-btn" onclick="toggleLeft()" title="Show/hide the other windows" aria-label="Show or hide the other windows" data-no-shot></button>
-      <button id="closeBtn" class="win-btn" title="Close" aria-label="Close" data-no-shot>&times;</button>
+      <button class="win-btn" data-hide="metrics-capture-area" aria-label="Minimize the counter" title="Minimize" data-no-shot><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.600" aria-hidden="true"><path d="M1 10h8"/></svg></button>
+      <button id="closeBtn" class="win-btn" title="Can't be closed" aria-label="Close (not available)" disabled data-no-shot>&times;</button>
     </div>
     <div class="menubar" data-no-shot>
       <button id="copy-btn">Screenshot</button>
       <button id="loginPopUp">Copy data</button>
       <button id="data-pst">Paste / clear</button>
       <span class="menu-wrap">
-        <button id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu">Themes</button>
-        <span id="themeMenu" hidden><span id="themeList" role="menu" aria-label="Themes"></span><span id="lookList" class="space-only" role="menu" aria-label="Layouts"></span><span class="theme-more"><button id="motionBtn"></button><button id="gridBtn" aria-pressed="false" title="Moving and resizing windows follows a grid"></button><button id="tidyBtn" hidden title="Put every window back where it was">Tidy windows</button><small class="aero-only"></span></small></span></span>
+        <button id="themeBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu">Theme</button>
+        <span id="themeMenu" hidden><span id="themeList" role="menu" aria-label="Themes"></span><span id="lookList" class="space-only" role="menu" aria-label="Layouts"></span><span class="theme-more"><button id="motionBtn"></button><button id="gridBtn" aria-pressed="false" title="Moving and resizing windows follows a grid"></button><button id="galleryBtn" title="Add, hide, delete and reorder the pictures (the banner in Dreamcore)">Pictures…</button><button id="tidyBtn" hidden title="Put every window back where it was">Tidy windows</button><small class="aero-only"></span></small></span></span>
       </span>
     </div>
 
@@ -348,11 +353,10 @@
 </div>
 
 <!-- Easter egg (Dreamcore only): type "pinball". See themes/dreamcore/pinball.js -->
-<div id="pinballWin" role="dialog" aria-label="3D Pinball" hidden>
-  <div class="calendar-header"><span>3D Pinball for Windows - Space Cadet</span><button id="pinballMin" class="win-btn" aria-label="Minimize pinball" title="Minimize">&#8211;</button><button id="pinballX" class="win-btn" aria-label="Close pinball" title="Close">&times;</button></div>
+<div id="pinballWin" role="dialog" aria-label="3D Pinball" data-window hidden>
+  <div class="calendar-header"><span>3D Pinball for Windows - Space Cadet</span><button id="pinballMin" class="win-btn" aria-label="Minimize pinball" title="Minimize"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.600" aria-hidden="true"><path d="M1 10h8"/></svg></button><button id="pinballX" class="win-btn" aria-label="Close pinball" title="Close">&times;</button></div>
   <iframe id="pinballFrame" title="3D Pinball Space Cadet" allow="autoplay; fullscreen; gamepad"></iframe>
   <p id="pinballKeys"><b>Z</b> left flipper <b>C</b> right flipper <b>Space</b> launch (hold) <b>X</b> bump <b>R</b> new game <b>T</b> sound <b>Esc</b> close</p>
-  <i class="grip" id="pinballGrip" title="Drag to resize"></i>
 </div>
 
 <div class="taskbar">
@@ -361,6 +365,7 @@
   <button class="task" data-show="daysWin" aria-pressed="true">Days</button>
   <button class="task" data-show="breaks" aria-pressed="true">Breaks</button>
   <button class="task" id="extraBtn" aria-pressed="false" aria-controls="extraTools">Extra tools</button>
+  <button class="task" id="msnTask" aria-pressed="false" hidden>Messenger</button>
   <button class="task" id="pinballTask" aria-pressed="true" hidden>Pinball</button>
   <div class="credits">Made by :3 </span></div>
   <span class="clock" id="clock"></span>

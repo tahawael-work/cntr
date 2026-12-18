@@ -449,7 +449,18 @@ function reasonChips(which, formType) {
     };
     return [...REASONS, 'Other'].map(r => {
         const b = el('button', 'chip', r);
-        b.addEventListener('click', () => send(r === 'Other' ? (prompt('Your reason:') || '').trim() : r));
+        b.addEventListener('click', () => {
+            if (r !== 'Other') return send(r);
+            // Type your own reason right here, Enter sends it
+            const input = el('input', 'chip');
+            input.placeholder = 'Your reason, then Enter';
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && input.value.trim()) send(input.value.trim());
+                if (e.key === 'Escape') input.replaceWith(b);
+            });
+            b.replaceWith(input);
+            input.focus();
+        });
         return b;
     });
 }
@@ -464,7 +475,12 @@ function reasonChips(which, formType) {
 async function helper(C) {
     const Q = C.questions;
     const page = window.opener;
-    if (!page) return alert('Open this tab from your counter first (Connect), then try again here.');
+    if (!page) {
+        const note = Object.assign(document.createElement('div'), { textContent: 'Open this tab from your counter first (Connect), then try again here.' });
+        note.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#ffffe1;color:#000;border:1px solid #000;padding:8px 12px;font:13px sans-serif;box-shadow:2px 2px 0 #000';
+        document.body.append(note);
+        return setTimeout(() => note.remove(), 5000);
+    }
     const tell = message => page.postMessage({ breaks: true, ...message }, '*');
     const wait = ms => new Promise(done => setTimeout(done, ms));
     const until = async (check, ms) => { for (let t = 0; t < ms; t += 100) { const found = check(); if (found) return found; await wait(100); } return null; };

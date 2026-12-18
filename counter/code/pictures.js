@@ -1,11 +1,18 @@
 // ------------------------------------------------------------------
 // The player's pictures. Yours stay in this browser, they're never uploaded.
+// Frutiger Aero and some MySpace layouts show them in their picture box, Dreamcore as the banner
+// at the top of the counter. "Pictures…" in the Themes menu opens the gallery to manage them.
 // ------------------------------------------------------------------
 const pictures = (() => {
     const EVERY = [[0, 'Never, keep this one'], [1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minutes'], [60, 'Every hour']];
     const every = () => { const n = localStorage.getItem('pic_every'); return n === null ? 5 : Number(n); };
-    const sides = () => { try { return JSON.parse(localStorage.getItem('pic_sides')) || {}; } catch { return {}; } };
-    let mine = [], folder = [], at = 0, timer = null, shown = null, front = 'picA', open = null;
+    const saved = (name, empty) => { try { return JSON.parse(localStorage.getItem(name)) || empty; } catch { return empty; } };
+    const sides = () => saved('pic_sides', {});
+    const hiddenKeys = () => saved('pic_hidden', []);      // folder pictures you hid in the gallery
+    const order = () => saved('pic_order', []);            // the gallery's order, by key
+    const banner = () => root.dataset.theme === 'dream';
+    const shows = () => isPage() || banner();
+    let mine = [], folder = [], at = 0, timer = null, shown = null, bannerSrc = null, front = 'picA', open = null;
 
     // Your own are kept as files in the browser's database
     const db = () => open ??= new Promise((ok, fail) => {
@@ -22,7 +29,7 @@ const pictures = (() => {
     async function readFolder() {
         if (window.COUNTER_FILES) return;
         const base = window.COUNTER.link(''), where = base.match(/@([^/]+)\/$/)?.[1], ask = url => fetch(url, { signal: AbortSignal.timeout(6000) });
-        const kept = (() => { try { return JSON.parse(localStorage.getItem('counter_images')); } catch { return null; } })();
+        const kept = saved('counter_images', null);
         let names;
         if (where && where !== 'main' && kept?.where === where) names = kept.names;
         else if (where) try {
@@ -41,11 +48,25 @@ const pictures = (() => {
         folder = names.filter(n => /^[^/]+\.(jpe?g|png|webp|gif|avif)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
             .map(n => ({ key: `img:${n}`, src: `${base}images/${encodeURIComponent(n)}` }));
     }
-    // The images folder comes next, then pictures built into your private copy, and the goldfish if there's nothing else
-    const list = () => mine.length ? mine
-        : folder.length ? folder
-        : window.COUNTER_PICTURES?.length ? window.COUNTER_PICTURES.map((src, i) => ({ key: `in${i}`, src }))
-        : [{ key: 'fish', src: window.COUNTER.link(`themes/frutiger-aero/pictures/pic-${root.dataset.dream === 'late' ? 'late' : 'day'}.jpg`), side: 'left' }];
+    // Yours, then the images folder, in the gallery's order (new ones go at the end)
+    function everything() {
+        const o = order(), place = p => { const i = o.indexOf(p.key); return i < 0 ? Infinity : i; };
+        return [...mine, ...folder].sort((a, b) => place(a) - place(b));
+    }
+    // What's shown: everything not hidden, else pictures built into your private copy, else the goldfish (the sky in Dreamcore)
+    function list() {
+        const hidden = hiddenKeys(), all = everything().filter(p => !hidden.includes(p.key));
+        return all.length ? all
+            : window.COUNTER_PICTURES?.length ? window.COUNTER_PICTURES.map((src, i) => ({ key: `in${i}`, src }))
+            : [{ key: 'fish', src: window.COUNTER.link(`themes/frutiger-aero/pictures/pic-${root.dataset.dream === 'late' ? 'late' : 'day'}.jpg`), side: 'left' }];
+    }
+    const current = () => { const all = list(); return all[at % all.length]; };
+    // After the list changes, stay on the same picture (or the one that took its place)
+    function keep(key) {
+        const all = list(), i = all.findIndex(p => p.key === key);
+        at = i >= 0 ? i : Math.min(at, all.length - 1);
+        localStorage.setItem('pic_at', at);
+    }
 
     // The number goes on the emptier side, so it doesn't cover anyone's face
     function emptierSide(img) {
@@ -64,9 +85,32 @@ const pictures = (() => {
         } catch { return 'right'; }
     }
 
+    // Dreamcore: the picture fills the banner behind the number. With none, the sky comes back
+    // The old picture (or the sky) stays on top for a moment and fades out, like the picture box in the other themes
+    function fadeOut() {
+        const old = root.dataset.banner !== undefined && root.style.getPropertyValue('--banner');
+        if (old) { root.style.setProperty('--banner-old', old); delete root.dataset.fadeFrom; } else root.dataset.fadeFrom = 'sky';
+        root.dataset.fade = root.dataset.fade === 'a' ? 'b' : 'a';     // restarts the fade
+    }
+    async function paintBanner(pic) {
+        if (pic.key === 'fish') { if (bannerSrc) fadeOut(); bannerSrc = null; delete root.dataset.banner; root.style.removeProperty('--banner'); return; }
+        if (bannerSrc === pic.src) return;
+        bannerSrc = pic.src;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = pic.src;
+        try { await img.decode(); } catch { if (bannerSrc === pic.src) bannerSrc = null; return; }
+        if (bannerSrc !== pic.src || !banner()) return;            // skipped again while it was loading
+        fadeOut();
+        root.style.setProperty('--banner', `url("${pic.src}")`);
+        root.dataset.banner = '';
+        localStorage.setItem('pic_at', at % list().length);
+    }
     async function show() {
-        const all = list(), pic = all[at % all.length];
-        if (!pic || (shown === pic.src)) return;
+        const pic = current();
+        if (!pic) return;
+        if (banner()) { root.dataset.number = sides()[pic.key] || 'left'; return paintBanner(pic); }   // each picture remembers its side
+        if (shown === pic.src) return;
         shown = pic.src;
         const next = $(front === 'picA' ? 'picB' : 'picA');
         next.crossOrigin = 'anonymous';
@@ -77,11 +121,11 @@ const pictures = (() => {
         next.classList.add('on');
         front = next.id;
         root.dataset.number = sides()[pic.key] || pic.side || emptierSide(next);
-        localStorage.setItem('pic_at', at % all.length);
+        localStorage.setItem('pic_at', at % list().length);
     }
     function wait() {
         clearTimeout(timer);
-        if (isPage() && every() && list().length > 1) timer = setTimeout(() => { if (document.hidden) return wait(); go(1); }, every() * 60000);
+        if (shows() && every() && list().length > 1) timer = setTimeout(() => { if (document.hidden) return wait(); go(1); }, every() * 60000);
     }
     function go(by) {
         const n = list().length;
@@ -106,26 +150,39 @@ const pictures = (() => {
                 c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
                 const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
                 const id = await store('readwrite', s => s.add({ blob }));
-                first ??= mine.length;
+                first ??= `my${id}`;
                 mine.push({ key: `my${id}`, id, src: URL.createObjectURL(blob) });
                 added++;
             } catch (error) { console.error('Picture not added: ', error); }
         }
         if (!added) return toast("Those pictures couldn't be added");
-        at = first;
-        show(); wait();
+        keep(first);
+        show(); wait(); drawGallery();
         toast(`${added} ${added === 1 ? 'picture' : 'pictures'} added. ${added === 1 ? 'It stays' : 'They stay'} in this browser.`);
     }
-    async function drop() {
-        const pic = mine[at % mine.length];
+    async function remove(pic) {
+        const now = current()?.key;
         await store('readwrite', s => s.delete(pic.id));
+        URL.revokeObjectURL(pic.src);
         mine = mine.filter(p => p !== pic);
-        at %= Math.max(1, list().length);
-        show(); wait();
+        keep(now);
+        show(); wait(); drawGallery();
         toast('Picture removed');
     }
+    // Folder pictures can't be deleted from here (they're on GitHub), only hidden in this browser
+    function hide(key, on) {
+        const now = current()?.key;
+        localStorage.setItem('pic_hidden', JSON.stringify([...hiddenKeys().filter(k => k !== key), ...(on ? [key] : [])]));
+        keep(now);
+        show(); wait(); drawGallery();
+    }
+    function pick(pic) {
+        if (hiddenKeys().includes(pic.key)) localStorage.setItem('pic_hidden', JSON.stringify(hiddenKeys().filter(k => k !== pic.key)));
+        keep(pic.key);
+        show(); wait(); drawGallery();
+    }
     function flip() {
-        const pic = list()[at % list().length], side = root.dataset.number === 'left' ? 'right' : 'left';
+        const pic = current(), side = root.dataset.number === 'left' ? 'right' : 'left';
         localStorage.setItem('pic_sides', JSON.stringify({ ...sides(), [pic.key]: side }));
         root.dataset.number = side;
     }
@@ -142,20 +199,107 @@ const pictures = (() => {
             b.addEventListener('click', () => { run(); menu(false); $('picTimer').focus({ preventScroll: true }); });
             return b;
         };
-        const title = document.createElement('small'), line = document.createElement('hr');
+        const title = document.createElement('small'), line = document.createElement('hr'), pic = current();
         title.textContent = 'Change the picture';
         $('picMenu').replaceChildren(title,
             ...EVERY.map(([n, text]) => item(text, () => { localStorage.setItem('pic_every', n); label(); wait(); }, n === every())),
-            line, item('Add pictures…', () => $('picFiles').click()), item('Move the number', flip),
-            ...(mine.length ? [item('Remove this picture', drop)] : []));
+            line, item('Add pictures…', () => $('picFiles').click()), item('Manage pictures…', gallery),
+            item('Move the number', flip),
+            ...(pic?.id ? [item('Remove this picture', () => remove(pic))] : []));
+        if (banner()) dropDown();
+    }
+    // Dreamcore: the buttons sit on the banner, which cuts off anything sticking out of it.
+    // So the menu opens just outside it, under the picture button
+    function dropDown() {
+        const m = $('picMenu'), hero = $('picTimer').closest('.hero');
+        if (m.parentElement !== hero.parentElement) hero.after(m);
+        const p = m.offsetParent || document.body, box = p.getBoundingClientRect(), b = $('picTimer').getBoundingClientRect(), s = box.width / p.offsetWidth || 1;
+        m.style.top = `${(b.bottom - box.top) / s + 4}px`;
+        m.style.left = `${Math.max(0, (b.right - box.left) / s - m.offsetWidth)}px`;
+    }
+    // The picture buttons: on the banner in Dreamcore, back with the others in every other theme
+    function placeButtons() {
+        const wrap = document.querySelector('.pic-wrap'), hero = document.querySelector('#metrics-capture-area .hero'), m = $('picMenu');
+        if (!wrap || !hero) return;
+        if (banner()) { if (wrap.parentElement !== hero) hero.append(wrap); }
+        else if (wrap.parentElement === hero) $('picFiles').before(wrap);
+        if (!banner() && m.parentElement !== wrap) { wrap.append(m); m.style.top = m.style.left = ''; }
+        wrap.toggleAttribute('data-no-shot', banner());   // not in screenshots
+    }
+
+    // ---- the gallery: every picture, yours and the folder's. Click to show, drag to reorder
+    async function gallery() {
+        const box = $('galleryBox');
+        if (!box.dataset.drop) {
+            box.dataset.drop = '1';
+            box.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+            box.addEventListener('drop', e => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); e.stopPropagation(); add(e.dataTransfer.files); });
+        }
+        await load();
+        drawGallery(true);           // filled first, so it opens at its real size
+        openModal('galleryBox');     // the same pop-up as Sign in, so it looks like the theme you're on
+    }
+    function drawGallery(force) {
+        const box = $('galleryBox')?.querySelector('.gal-body');
+        if (!box || (!force && !$('galleryBox').classList.contains('active'))) return;
+        const hidden = hiddenKeys(), now = current()?.key, all = everything();
+        box.innerHTML = `<p class="gal-note">Click a picture to show it, drag to reorder. Yours stay in this browser. The images folder's can only be hidden.</p>
+            <ul class="gal-grid"></ul>
+            <div class="button-container"><button type="button" class="btn-main gal-add">Add pictures…</button></div>`;
+        box.querySelector('.gal-add').addEventListener('click', () => $('picFiles').click());
+        const grid = box.querySelector('.gal-grid');
+        if (!all.length) grid.innerHTML = '<li class="gal-empty">No pictures yet. Add some, or drop them here.</li>';
+        all.forEach(p => {
+            const li = Object.assign(document.createElement('li'), { className: 'gal-item', draggable: true });
+            li.dataset.key = p.key;
+            li.classList.toggle('off', hidden.includes(p.key));
+            li.classList.toggle('now', p.key === now);
+            li.innerHTML = `<button type="button" class="gal-pic" title="Show this one now"><img alt="" loading="lazy" draggable="false"></button><span class="gal-tag"></span><button type="button" class="btn-main btn-secondary gal-act"></button>`;
+            li.querySelector('img').src = p.src;
+            li.querySelector('.gal-tag').textContent = p.id ? 'Yours' : hidden.includes(p.key) ? 'Folder, hidden' : 'Folder';
+            const act = li.querySelector('.gal-act');
+            act.textContent = p.id ? 'Delete' : hidden.includes(p.key) ? 'Show' : 'Hide';
+            act.addEventListener('click', () => {
+                if (!p.id) return hide(p.key, !hidden.includes(p.key));
+                if (act.dataset.sure) return remove(p);
+                act.dataset.sure = '1'; act.textContent = 'Sure? Delete';     // asks once, right on the button
+                setTimeout(() => { delete act.dataset.sure; act.textContent = 'Delete'; }, 3000);
+            });
+            li.querySelector('.gal-pic').addEventListener('click', () => pick(p));
+            grid.append(li);
+        });
+        // Reordering: the dragged one moves as you go, the order is saved when you let go
+        let dragged = null;
+        grid.addEventListener('dragstart', e => { dragged = e.target.closest('.gal-item'); dragged?.classList.add('drag'); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; });
+        grid.addEventListener('dragover', e => {
+            if (!dragged) return;
+            e.preventDefault();
+            const over = e.target.closest('.gal-item');
+            if (!over || over === dragged) return;
+            const r = over.getBoundingClientRect();
+            over[e.clientX - r.left > r.width / 2 ? 'after' : 'before'](dragged);
+        });
+        grid.addEventListener('dragend', () => {
+            if (!dragged) return;
+            dragged.classList.remove('drag');
+            dragged = null;
+            const was = current()?.key;
+            localStorage.setItem('pic_order', JSON.stringify([...grid.children].map(li => li.dataset.key)));
+            keep(was);
+            wait();
+        });
     }
 
     let loaded = null;
+    const load = () => loaded ??= Promise.all([
+        readFolder().catch(error => console.warn('The images folder was not read: ', error)),
+        store('readonly', s => s.getAll()).then(all => { mine = all.map(p => ({ key: `my${p.id}`, id: p.id, src: URL.createObjectURL(p.blob) })); }).catch(() => {}),
+    ]);
     async function start() {
-        if (!isPage()) { clearTimeout(timer); menu(false); return; }
+        placeButtons();
+        if (!shows()) { clearTimeout(timer); menu(false); return; }
         label();
-        loaded ??= Promise.all([readFolder().catch(error => console.warn('The images folder was not read: ', error)), store('readonly', s => s.getAll()).then(all => { mine = all.map(p => ({ key: `my${p.id}`, id: p.id, src: URL.createObjectURL(p.blob) })); }).catch(() => {})]);
-        await loaded;
+        await load();
         at = Number(localStorage.getItem('pic_at')) || 0;
         show(); wait();
     }
@@ -165,11 +309,12 @@ const pictures = (() => {
         toast('Add more pictures to skip between them.', { label: 'Add pictures', run: () => $('picFiles').click() });
     }));
     $('picTimer')?.addEventListener('click', () => menu($('picMenu').hidden));
+    $('galleryBtn')?.addEventListener('click', () => { showThemes(false); gallery(); });
     $('picFiles')?.addEventListener('change', e => { add(e.target.files); e.target.value = ''; });
-    document.addEventListener('pointerdown', e => { if (!e.target.closest('.pic-wrap')) menu(false); });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.pic-wrap, #picMenu')) menu(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
     // Dropping pictures on the page adds them too
     document.addEventListener('dragover', e => { if (isPage() && e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
     document.addEventListener('drop', e => { if (!isPage() || !e.dataTransfer?.files.length) return; e.preventDefault(); add(e.dataTransfer.files); });
-    return { start, show: () => isPage() && show() };
+    return { start, gallery, show: () => shows() && show() };
 })();

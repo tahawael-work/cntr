@@ -1,10 +1,13 @@
 {
   "version": "v56",
   "page": "counter/page.html",
-  "images": ["4979013315921120648.jpg"],
+  "images": [
+    "4979013315921120648.jpg"
+  ],
   "css": [
     "counter/base.css",
     "themes/dreamcore/dreamcore.css",
+    "themes/dreamcore/messenger.css",
     "themes/frutiger-aero/frutiger-aero.css",
     "themes/pages.css",
     "themes/myspace/myspace.css",
@@ -27,6 +30,7 @@
     "counter/code/sign-in.js",
     "counter/code/keyboard.js",
     "themes/dreamcore/pinball.js",
+    "themes/dreamcore/messenger.js",
     "counter/code/start.js",
     "counter/code/work-links.js",
     "counter/code/breaks.js",

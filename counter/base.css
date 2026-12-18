@@ -6,7 +6,8 @@
 .titlebar, .calendar-header { display: flex; align-items: center; gap: 4px; min-height: 25px; padding: 0 4px 0 8px; background: var(--title); color: #ffffff; font-weight: 700; }
 .calendar-header > span, .titlebar h1, .titlebar #app-title { flex: 1; min-width: 0; }
 .win-btn { flex: none; width: 19px; height: 18px; padding: 0; border: 0; background: var(--face); box-shadow: var(--up); color: #111111; font: 700 14px/17px var(--ui); text-align: center; cursor: pointer; }
-.win-btn:active { box-shadow: var(--down); }
+.win-btn:active:not(:disabled) { box-shadow: var(--down); }
+.win-btn:disabled { color: #8a877f; text-shadow: 1px 1px 0 #ffffff; cursor: default; }
 .win-btn:focus-visible { outline: 2px solid #ffd93b; outline-offset: 1px; }
 .win-btn svg { display: block; width: 11px; height: 11px; margin: auto; }
 
@@ -62,6 +63,17 @@
 .hero { position: relative; display: block; height: 156px; margin: 1px 2px 6px; padding: 0; overflow: hidden; background: #2b84e6 var(--sky-day) 34% 33% / 1500px 834px; color: #ffffff; }
 .hero::after { content: ""; position: absolute; inset: 0; box-shadow: var(--down); pointer-events: none; }
 [data-dream="late"] .hero { background-color: #122c9e; background-image: var(--sky-late); }
+/* Your picture as the banner (pictures.js sets --banner). Without one it's the sky */
+:root[data-theme="dream"][data-banner] .hero { background-image: var(--banner); background-position: center; background-size: cover; }
+:root[data-theme="dream"] .hero { isolation: isolate; }
+/* Changing pictures: the old one (pictures.js puts it in --banner-old) fades out over the new one */
+:root[data-theme="dream"][data-fade] .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--banner-old) center / cover; opacity: 0; pointer-events: none; }
+:root[data-theme="dream"][data-fade-from="sky"] .hero::before { background: #2b84e6 var(--sky-day) 34% 33% / 1500px 834px; }
+:root[data-theme="dream"][data-fade-from="sky"][data-dream="late"] .hero::before { background-color: #122c9e; background-image: var(--sky-late); }
+:root[data-theme="dream"][data-fade="a"] .hero::before { animation: banner-a 1.1s ease; }
+:root[data-theme="dream"][data-fade="b"] .hero::before { animation: banner-b 1.1s ease; }
+@keyframes banner-a { from { opacity: 1; } to { opacity: 0; } }
+@keyframes banner-b { from { opacity: 1; } to { opacity: 0; } }
 .hero .label { position: absolute; left: 18px; top: 7px; font: 400 21px/24px var(--serif); text-shadow: 0 0 8px #0b2f9c, 0 1px 2px #0b2f9c; }
 .hero .controls { position: absolute; inset: 30px 16px 8px 12px; gap: 10px; }
 .hero :is(.counter-val, .counter-edit) { flex: 1; width: auto; min-width: 0; height: 112px; background: none; box-shadow: none; color: #ffffff; font: 700 92px/94px var(--serif); letter-spacing: -3px; text-align: left; text-shadow: -2px 0 0 #ff2f4e, 2px 0 0 #12d8ff, 0 0 18px #ffffff; }
@@ -218,9 +230,9 @@ button.b-row.late:hover { background: #dc2a31; }
 /* --- Pop-ups --- */
 .signin-overlay { position: fixed; inset: 0; z-index: 99; background: rgba(5, 8, 40, .5); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
 .signin-overlay.active { opacity: 1; visibility: visible; }
-#signIn, #autoAux, #pasteBox, #breakSetup { position: fixed; top: 50%; left: 50%; z-index: 100; width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 20px); overflow: auto; display: grid; gap: 10px; padding-bottom: 14px; transform: translate(-50%, -50%) scale(.92); opacity: 0; visibility: hidden; }
-#signIn.active, #autoAux.active, #pasteBox.active, #breakSetup.active { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: transform .12s steps(3); }
-:is(#signIn, #autoAux, #pasteBox) > :not(.calendar-header), #breakSetup > p, #breakSetup > div:not(.calendar-header) { margin-left: 12px; margin-right: 12px; }
+#signIn, #autoAux, #pasteBox, #breakSetup, #galleryBox { position: fixed; top: 50%; left: 50%; z-index: 100; width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 20px); overflow: auto; display: grid; gap: 10px; padding-bottom: 14px; transform: translate(-50%, -50%) scale(.92); opacity: 0; visibility: hidden; }
+#signIn.active, #autoAux.active, #pasteBox.active, #breakSetup.active, #galleryBox.active { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: transform .12s steps(3); }
+:is(#signIn, #autoAux, #pasteBox, #galleryBox) > :not(.calendar-header, .grip, .edge), #breakSetup > p, #breakSetup > div:not(.calendar-header) { margin-left: 12px; margin-right: 12px; }
 :is(#signIn, #autoAux, #pasteBox) > .manual-input { width: auto; }
 .aux-or { margin-top: 4px; margin-bottom: -4px; font-size: 12px; }
 #pasteText { height: 110px; min-height: 60px; padding: 6px 8px; resize: vertical; text-align: left; font: 12px/16px ui-monospace, Consolas, monospace; }
@@ -272,28 +284,17 @@ button.b-row.late:hover { background: #dc2a31; }
 .btns > * { position: relative; width: 24px; height: 22px; padding: 0; border: 0; background: var(--face); box-shadow: var(--up); }
 .lmaoaoa .button-container { padding: 8px 6px 0; }
 
-/* The theme picker (themes.js). Same look in every theme */
-#picker[hidden] { display: none !important; }
-#picker { --w: 176px; position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 12px; box-sizing: border-box; background: rgba(26, 26, 26, .45); font: 400 14px/18px 'Segoe UI', system-ui, sans-serif; color: #1a1a1a; animation: pk-in .14s ease-out; }
-#picker .pk-panel { width: min(96vw, calc(var(--w) * 8 + 128px)); max-width: none; max-height: calc(100vh - 24px); box-sizing: border-box; padding: 16px 20px 20px; border-radius: 22px; background: #f2eadf; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); overflow: hidden; }
-#picker .pk-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-#picker h2, #picker h3 { all: unset; display: block; color: #1a1a1a; font-family: inherit; }
-#picker h2 { margin-right: auto; font-size: 22px; line-height: 30px; font-weight: 600; }
-#picker h3 { margin: 6px 2px 6px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5f5a52; }
-#picker .pk-tools { display: flex; flex-wrap: wrap; gap: 6px; }
-#picker .pk-tools > * { margin: 0 !important; }
-#picker .pk-top button, #picker .pk-tools button { all: unset; box-sizing: border-box; padding: 6px 12px; border-radius: 999px; background: #ffffff; color: #1a1a1a; font: 600 13px/18px 'Segoe UI', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
-#picker .pk-tools button[hidden], #picker .pk-tools small { display: none !important; }
-#picker .pk-top .pk-x { width: 32px; height: 32px; padding: 0; text-align: center; line-height: 32px; }
-#picker .pk-top button:is(:hover, :focus-visible), #picker .pk-tools button:is(:hover, :focus-visible) { background: #1a1a1a; color: #ffffff; }
-#picker .pk-groups { display: grid; gap: 4px; }
-#picker .pk-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--w)); gap: 12px; }
-#picker .pk-card { all: unset; box-sizing: border-box; width: var(--w); padding: 5px 5px 7px; border-radius: 14px; background: #ffffff; cursor: pointer; transition: transform .12s; }
-#picker .pk-card[aria-pressed="true"] { outline: 3px solid #cdbee8; }
-#picker .pk-card:is(:hover, :focus-visible) { transform: translateY(-3px); outline: 3px solid #1a1a1a; }
-#picker .pk-card img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #cdbee8; object-fit: cover; }
-#picker .pk-card b, #picker .pk-card small { display: block; margin: 0 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1a1a1a; font-family: inherit; }
-#picker .pk-card b { margin-top: 6px; font-size: 14px; line-height: 18px; font-weight: 600; }
-#picker .pk-card small { min-height: 15px; color: #5f5a52; font-size: 12px; line-height: 15px; }
-@keyframes pk-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #picker, #picker .pk-card { animation: none; transition: none; } }
+/* The gallery (pictures.js): a pop-up like Sign in, so every theme draws it in its own style */
+#galleryBox { width: min(600px, calc(100vw - 24px)); }
+.gal-body { display: grid; gap: 8px; min-height: 0; }
+.gal-note { margin: 0; font-size: 12px; opacity: .75; }
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); align-content: start; gap: 10px 8px; max-height: min(52vh, 420px); margin: 0; padding: 2px; overflow-y: auto; list-style: none; }
+.gal-item { display: grid; gap: 4px; cursor: grab; }
+.gal-item.drag { opacity: .4; }
+.gal-pic { aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 3px solid transparent; border-radius: inherit; background: rgba(0, 0, 0, .08); cursor: pointer; }
+.gal-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gal-item.now .gal-pic { border-color: currentColor; }
+.gal-item.off .gal-pic img { opacity: .35; filter: grayscale(1); }
+.gal-tag { overflow: hidden; font-size: 11px; opacity: .75; white-space: nowrap; text-overflow: ellipsis; }
+.gal-item .btn-main { min-height: 0; padding: 3px 6px; font-size: 12px; }
+.gal-empty { grid-column: 1 / -1; padding: 24px; opacity: .75; text-align: center; }

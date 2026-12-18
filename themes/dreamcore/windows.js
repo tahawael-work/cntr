@@ -139,6 +139,7 @@ function makeMovable(win, after, active = () => !isPage()) {
     const drag = (handle, change) => handle?.addEventListener('pointerdown', e => {
         if (!active() || e.button !== 0 || e.target.closest('button, input')) return;
         e.stopPropagation();
+        toFront(win);
         const from = spotOf(win), box = win.getBoundingClientRect(), min = smallest(win);
         let moving = false, frame = 0, dx = 0, dy = 0;
         const move = ev => {

@@ -1,5 +1,5 @@
 // ------------------------------------------------------------------
-// Messenger (Dreamcore): chat with friends who use the counter, like the old instant messengers.
+// Messenger (Dreamcore): chat with coworkers who use the counter, like the old instant messengers.
 // Type "msn" to open your contact list (it then sits in the taskbar). Double-click someone to talk.
 // Everyone signed in to the counter who opened Messenger once shows up as a contact.
 // Stored in Firebase: msn_users/{your id} (name, status, personal message) and
@@ -7,6 +7,7 @@
 // ------------------------------------------------------------------
 const messenger = (() => {
     const STATUS = { online: 'Online', busy: 'Busy (no notifications)', away: 'Away', offline: 'Appear offline' };
+    const statusLabel = p => (p?.customStatus || '').trim() || (STATUS[p?.status] || 'Online').replace(' (no notifications)', '');
     const SMILES = [[':)', '🙂'], [':D', '😄'], [';)', '😉'], [':(', '🙁'], [':P', '😛'], [':O', '😮'], ['<3', '❤️'], [':3', ''], ['>_<', ''], ['T_T', ''], ['^_^', ''], ['o_O', ''], ['(y)', '👍']];
     const me = () => localStorage.getItem('loggedInUserId');
     const chatId = other => [me(), other].sort().join('_');
@@ -291,7 +292,7 @@ const messenger = (() => {
     }
     const loadingHtml = (label = 'Loading', small = false) => `<div class="msn-signin msn-loading${small ? ' small' : ''}"><span class="msn-pair"><span class="msn-buddy big"></span><span class="msn-buddy big blue"></span></span><p>${label}<span class="msn-dots"></span></p></div>`;
     function formatSeen(p) {
-        if (online(p)) return (STATUS[p.status] || 'Online').replace(' (no notifications)', '');
+        if (online(p)) return statusLabel(p);
         const ms = p?.seen?.toMillis?.();
         if (!ms) return 'Offline';
         const mins = Math.floor(Math.max(0, Date.now() - ms) / 60000);
@@ -353,7 +354,7 @@ const messenger = (() => {
     }
     function drawName() {
         const guess = (cloud?.auth.currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-        list.querySelector('.msn-body').innerHTML = `<form class="msn-signin"><span class="msn-buddy big"></span><p>What should your friends see?</p><input class="msn-input" maxlength="30" required aria-label="Your name"><button class="msn-btn">Sign in to Messenger</button></form>`;
+        list.querySelector('.msn-body').innerHTML = `<form class="msn-signin"><span class="msn-buddy big"></span><p>What should your coworkers see?</p><input class="msn-input" maxlength="30" required aria-label="Your name"><button class="msn-btn">Sign in to Messenger</button></form>`;
         const input = list.querySelector('input');
         input.value = guess;
         list.querySelector('form').addEventListener('submit', async e => {
@@ -377,9 +378,10 @@ const messenger = (() => {
         menu.replaceChildren(...[...Object.entries(STATUS).map(([id, name]) => {
             const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
             b.prepend(Object.assign(document.createElement('i'), { className: `msn-dot ${id}` }));
-            b.addEventListener('click', () => { menu.hidden = true; saveMe({ status: id }); });
+            b.addEventListener('click', () => { menu.hidden = true; saveMe({ status: id, customStatus: '' }); });
             return b;
-        }), Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change my name...', className: 'msn-rename' }),
+        }), Object.assign(document.createElement('button'), { type: 'button', textContent: 'Custom status...', className: 'msn-custombtn' }),
+            Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change my name...', className: 'msn-rename' }),
             Object.assign(document.createElement('button'), { type: 'button', textContent: 'Change my picture...', className: 'msn-picbtn' }),
             Object.assign(document.createElement('button'), { type: 'button', textContent: 'Remove my picture', className: 'msn-nopic' }),
             Object.assign(document.createElement('button'), { type: 'button', textContent: 'Delete my msn account...', className: 'msn-delete' })]);
@@ -387,6 +389,7 @@ const messenger = (() => {
         menu.querySelector('.msn-delete').addEventListener('click', () => { menu.hidden = true; drawAskDelete(); });
         menu.querySelector('.msn-picbtn').addEventListener('click', () => { menu.hidden = true; pickPic(); });
         menu.querySelector('.msn-nopic').addEventListener('click', () => { menu.hidden = true; saveMe({ pic: '' }); });
+        menu.querySelector('.msn-custombtn').addEventListener('click', () => { menu.hidden = true; drawCustomStatus(); });
         menu.querySelector('.msn-rename').addEventListener('click', () => { menu.hidden = true; drawRename(); });
         body.querySelector('.msn-myname').addEventListener('click', () => { menu.hidden = !menu.hidden; });
         body.querySelector('.msn-mypic').addEventListener('click', () => drawUserBrief(me()));
@@ -406,6 +409,7 @@ const messenger = (() => {
     let dialog = null, briefs = {};
     function dialogBody(title) {
         dialog ??= makeWindow('msnDialog', 'msn-dialog', title, { x: snap(Math.max(20, innerWidth / 2 - 140)), y: 90 });
+        dialog.classList.remove('msn-dialog-short'); dialog.style.height = '';
         const name = dialog.querySelector('.msn-title > span:not(.msn-logo)');
         if (name) name.textContent = title;
         front(dialog);
@@ -468,7 +472,7 @@ const messenger = (() => {
             </div>`;
         paintPic(body.querySelector('.msn-pic'), p);
         body.querySelector('.msn-brief-name').textContent = p.name || 'Someone';
-        body.querySelector('.msn-brief-status').textContent = isMe ? (p.status || 'online') : formatSeen(p);
+        body.querySelector('.msn-brief-status').textContent = isMe ? statusLabel(p) : formatSeen(p);
         const note = body.querySelector('.msn-brief-note');
         note.textContent = p.note || 'No personal message.';
         if (!p.note) note.classList.add('msn-brief-empty');
@@ -531,7 +535,7 @@ const messenger = (() => {
             row.innerHTML = `<span class="msn-face"><span class="msn-pic small"></span><i class="msn-dot ${status}"></i></span><b></b><small></small>`;
             paintPic(row.querySelector('.msn-pic'), person || { name: 'Someone' });
             row.querySelector('b').textContent = (person?.name || 'Someone') + (isSelf ? ' (you)' : '');
-            row.querySelector('small').textContent = mid === owner ? 'owner' : (online(person) ? (STATUS[person.status] || 'Online').replace(' (no notifications)', '') : 'offline');
+            row.querySelector('small').textContent = mid === owner ? 'owner' : (online(person) ? statusLabel(person) : 'offline');
             return row;
         }));
         body.querySelector('.msn-no').addEventListener('click', () => closeBrief(id));
@@ -667,7 +671,7 @@ const messenger = (() => {
     function drawMe() {
         const name = list.querySelector('.msn-myname'), note = list.querySelector('.msn-note');
         if (!name || !mine) return;
-        name.textContent = `${mine.name} (${(STATUS[mine.status] || 'Online').replace(' (no notifications)', '')}) ▾`;
+        name.textContent = `${mine.name} (${statusLabel(mine)}) ▾`;
         name.dataset.status = mine.status;
         if (document.activeElement !== note) note.value = mine.note || '';
         paintPic(list.querySelector('.msn-pic'), mine);
@@ -717,7 +721,7 @@ const messenger = (() => {
                 return row;
             })];
         }));
-        if (!all.length && !Object.keys(groups).length) box.append(Object.assign(document.createElement('p'), { className: 'msn-empty', textContent: find ? 'No one by that name.' : 'No one else yet. When friends open Messenger, they show up here.' }));
+        if (!all.length && !Object.keys(groups).length) box.append(Object.assign(document.createElement('p'), { className: 'msn-empty', textContent: find ? 'No one by that name.' : 'No one else yet. When coworkers open Messenger, they show up here.' }));
     }
 
     async function saveMe(change) {
@@ -964,6 +968,40 @@ const messenger = (() => {
         }, () => {});
     }
 
+    function drawCustomStatus() {
+        const body = dialogBody('Custom status');
+        dialog.classList.add('msn-dialog-short');
+        dialog.style.height = 'auto';
+        body.innerHTML = `<form class="msn-signin" style="padding:14px 14px 12px;">
+                <p>Custom status</p>
+                <input class="msn-input" maxlength="24" placeholder="e.g. In a meeting, BRB..." aria-label="Custom status">
+                <select class="msn-input" aria-label="Status color">
+                    <option value="online">Online (green)</option>
+                    <option value="away">Away (orange)</option>
+                    <option value="busy">Busy (red, no notifications)</option>
+                    <option value="offline">Appear offline (grey)</option>
+                </select>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+                    <button class="msn-btn">Save</button>
+                    <button type="button" class="msn-btn msn-clr">Clear</button>
+                    <button type="button" class="msn-btn msn-no">Cancel</button>
+                </div>
+            </form>`;
+        const input = body.querySelector('input');
+        const sel = body.querySelector('select');
+        input.value = mine?.customStatus || '';
+        sel.value = mine?.status || 'online';
+        body.querySelector('.msn-no').addEventListener('click', closeDialog);
+        body.querySelector('.msn-clr').addEventListener('click', () => { saveMe({ customStatus: '' }); drawList(); closeDialog(); });
+        body.querySelector('form').addEventListener('submit', e => {
+            e.preventDefault();
+            saveMe({ customStatus: input.value.trim().slice(0, 24), status: sel.value });
+            drawList();
+            closeDialog();
+        });
+        input.focus();
+        input.select();
+    }
     function drawRename() {
         const body = list.querySelector('.msn-body');
         body.innerHTML = `<form class="msn-signin"><span class="msn-buddy big"></span><p>Your name</p><input class="msn-input" maxlength="30" required aria-label="Your name"><button class="msn-btn">Save</button><button type="button" class="msn-btn msn-no">Cancel</button></form>`;

@@ -1,0 +1,85 @@
+/* --- MSN Dashboard (msn-dashboard.js): type "msndb" to inspect users, groups, DMs, messages & media --- */
+#msnDbWin { display: flex; flex-direction: column; width: min(920px, calc(100vw - 40px)); height: min(640px, calc(100vh - 80px)); min-width: 460px; min-height: 360px; color: var(--ink); font: 400 13px/17px var(--ui); }
+#msnDbWin[hidden] { display: none !important; }
+#msnDbWin * { box-sizing: border-box; }
+#msnDbWin :is(p, h3, small, b) { margin: 0; }
+#msnDbWin button:not(.win-btn) { font: inherit; color: inherit; cursor: pointer; }
+.msndb-body { zoom: 1 !important; flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; margin-top: 3px; padding: 6px; background: var(--face); overflow: hidden; }
+
+/* Summary KPI row */
+.msndb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex: none; }
+.msndb-stat { padding: 6px 8px; background: #ffffff; box-shadow: var(--down); display: flex; flex-direction: column; gap: 2px; }
+.msndb-stat b { font-size: 18px; line-height: 1.1; color: #0b1f8f; }
+.msndb-stat span { font-size: 11px; color: var(--ink-soft); }
+
+/* Tabs + toolbar */
+.msndb-bar { display: flex; align-items: center; gap: 4px; flex: none; flex-wrap: wrap; }
+.msndb-tab { padding: 4px 10px; border: 0; background: var(--face); box-shadow: var(--up); font-size: 12px; }
+.msndb-tab[aria-selected="true"] { background: #e4e1d9; box-shadow: var(--down); font-weight: 700; }
+.msndb-search { margin-left: auto; min-width: 160px; max-width: 240px; flex: 1; padding: 3px 6px; border: 0; background: #ffffff; box-shadow: var(--down); font: inherit; font-size: 12px; color: var(--ink); outline: none; }
+.msndb-btn { padding: 3px 9px; border: 0; background: var(--face); box-shadow: var(--up); font-size: 12px; }
+.msndb-btn:active { box-shadow: var(--down); }
+
+/* Main split view */
+.msndb-main { flex: 1; display: flex; gap: 6px; min-height: 0; }
+.msndb-pane { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: 4px; background: #ffffff; border: solid #3d3b37; border-width: 1px 0 0 1px; box-shadow: -1px -1px 0 #6f6c65, 1px 1px 0 #ffffff; }
+.msndb-inspect { flex: 0 0 360px; max-width: 48%; display: flex; flex-direction: column; min-height: 0; background: var(--face); box-shadow: var(--up); padding: 4px; gap: 4px; }
+.msndb-inspect[hidden] { display: none; }
+.msndb-inspect-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px; background: var(--title); color: #ffffff; font-weight: 700; font-size: 12px; }
+.msndb-inspect-head span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.msndb-inspect-actions { display: flex; gap: 4px; flex: none; }
+.msndb-inspect-head button { padding: 1px 6px; border: 0; background: var(--face); box-shadow: var(--up); color: #111111; font-size: 11px; }
+.msndb-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; background: #ffffff; box-shadow: var(--down); display: flex; flex-direction: column; gap: 6px; }
+.msndb-msg { padding: 4px 6px; border-bottom: 1px solid #e6e3dc; }
+.msndb-msg.sys { color: #6b6b6b; font-style: italic; text-align: center; font-size: 12px; }
+.msndb-msg-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #6b6b6b; margin-bottom: 2px; }
+.msndb-msg-meta b { color: #0b1f8f; }
+.msndb-msg-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.msndb-msg img { display: block; max-width: 100%; max-height: 180px; margin-top: 4px; border: 1px solid #5c5a55; cursor: zoom-in; }
+
+/* Tables */
+.msndb-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.msndb-table th { position: sticky; top: 0; z-index: 1; padding: 4px 6px; background: var(--face); border-bottom: 1px solid #8b877e; text-align: left; font-weight: 700; white-space: nowrap; }
+.msndb-table td { padding: 4px 6px; border-bottom: 1px solid #eceae3; vertical-align: middle; }
+.msndb-table tr:hover td { background: #f2f4fb; }
+.msndb-cell-user { display: flex; align-items: center; gap: 6px; }
+.msndb-avatar { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #5c5a55; background: var(--title); color: #ffffff; font: 700 12px/1 var(--ui); background-size: cover; background-position: center; cursor: pointer; }
+.msndb-mono { font: 400 11px/1.2 'Courier New', Consolas, monospace; color: var(--ink-soft); word-break: break-all; }
+.msndb-badge { display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 700; border: 1px solid rgba(0,0,0,.2); }
+.msndb-badge.online { background: #d8f5d6; color: #195e1a; }
+.msndb-badge.busy { background: #fbd8d6; color: #8c1a16; }
+.msndb-badge.away { background: #fcecd2; color: #7a4b00; }
+.msndb-badge.offline { background: #e8e6e0; color: #4f4d47; }
+.msndb-badge.deleted, .msndb-badge.empty { background: #f5d8dc; color: #8e0b12; }
+.msndb-badge.active { background: #dbe5ff; color: #0b1f8f; }
+
+/* Media gallery */
+.msndb-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 4px; }
+.msndb-card { display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--face); box-shadow: var(--up); font-size: 11px; }
+.msndb-card-thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #5c5a55; background: #ffffff; cursor: zoom-in; }
+.msndb-card-file { width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center; border: 1px solid #5c5a55; background: #e4e1d9; color: #0b1f8f; font-weight: 700; cursor: pointer; text-align: center; padding: 6px; overflow: hidden; word-break: break-all; }
+.msndb-card small { color: var(--ink-soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.msndb-empty { padding: 24px 12px; color: var(--ink-soft); text-align: center; font-size: 12px; }
+.msndb-status { flex: none; min-height: 16px; padding-right: 18px; font-size: 11px; color: var(--ink-soft); display: flex; justify-content: space-between; gap: 8px; overflow: hidden; white-space: nowrap; }
+.msndb-status .warn { color: #8e0b12; }
+:root:not([data-theme="dream"]) :is(#msnDbWin, #msnDbTask) { display: none !important; }
+@media (max-width: 720px) {
+  .msndb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .msndb-main { flex-direction: column; }
+  .msndb-inspect { flex: 0 0 220px; max-width: 100%; }
+}
+
+.msndb-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 180px; padding: 24px 12px; color: var(--ink-soft); font-size: 12px; text-align: center; }
+.msndb-loading .msn-pair { margin: 10px auto 12px; }
+
+/* In-window Dreamcore dialog (no browser prompt/confirm popups) */
+.msndb-modal-bg { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .28); padding: 12px; }
+.msndb-modal-bg[hidden] { display: none; }
+.msndb-modal { width: min(360px, 100%); padding: 4px; border: 1px solid #111111; background: var(--face); box-shadow: var(--up), 4px 4px 0 rgba(0, 0, 0, .35); color: var(--ink); font: 400 13px/17px var(--ui); }
+.msndb-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px; background: var(--title); color: #ffffff; font-weight: 700; font-size: 12px; }
+.msndb-modal-x { width: 18px; height: 18px; padding: 0; border: 0; background: var(--face); box-shadow: var(--up); color: #111111; font-weight: 700; line-height: 1; }
+.msndb-modal-body { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px 6px; }
+.msndb-modal-msg { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.msndb-modal-input { width: 100%; padding: 4px 6px; border: 0; background: #ffffff; box-shadow: var(--down); font: inherit; font-size: 12px; color: var(--ink); outline: none; }
+.msndb-modal-btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }

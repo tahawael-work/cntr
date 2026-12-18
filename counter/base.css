@@ -271,3 +271,29 @@ button.b-row.late:hover { background: #dc2a31; }
 .btns { position: static; display: flex; justify-content: space-between; padding: 2px; }
 .btns > * { position: relative; width: 24px; height: 22px; padding: 0; border: 0; background: var(--face); box-shadow: var(--up); }
 .lmaoaoa .button-container { padding: 8px 6px 0; }
+
+/* The theme picker (themes.js). Same look in every theme */
+#picker[hidden] { display: none !important; }
+#picker { --w: 176px; position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 12px; box-sizing: border-box; background: rgba(26, 26, 26, .45); font: 400 14px/18px 'Segoe UI', system-ui, sans-serif; color: #1a1a1a; animation: pk-in .14s ease-out; }
+#picker .pk-panel { width: min(96vw, calc(var(--w) * 8 + 128px)); max-width: none; max-height: calc(100vh - 24px); box-sizing: border-box; padding: 16px 20px 20px; border-radius: 22px; background: #f2eadf; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); overflow: hidden; }
+#picker .pk-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+#picker h2, #picker h3 { all: unset; display: block; color: #1a1a1a; font-family: inherit; }
+#picker h2 { margin-right: auto; font-size: 22px; line-height: 30px; font-weight: 600; }
+#picker h3 { margin: 6px 2px 6px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5f5a52; }
+#picker .pk-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+#picker .pk-tools > * { margin: 0 !important; }
+#picker .pk-top button, #picker .pk-tools button { all: unset; box-sizing: border-box; padding: 6px 12px; border-radius: 999px; background: #ffffff; color: #1a1a1a; font: 600 13px/18px 'Segoe UI', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+#picker .pk-tools button[hidden], #picker .pk-tools small { display: none !important; }
+#picker .pk-top .pk-x { width: 32px; height: 32px; padding: 0; text-align: center; line-height: 32px; }
+#picker .pk-top button:is(:hover, :focus-visible), #picker .pk-tools button:is(:hover, :focus-visible) { background: #1a1a1a; color: #ffffff; }
+#picker .pk-groups { display: grid; gap: 4px; }
+#picker .pk-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--w)); gap: 12px; }
+#picker .pk-card { all: unset; box-sizing: border-box; width: var(--w); padding: 5px 5px 7px; border-radius: 14px; background: #ffffff; cursor: pointer; transition: transform .12s; }
+#picker .pk-card[aria-pressed="true"] { outline: 3px solid #cdbee8; }
+#picker .pk-card:is(:hover, :focus-visible) { transform: translateY(-3px); outline: 3px solid #1a1a1a; }
+#picker .pk-card img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #cdbee8; object-fit: cover; }
+#picker .pk-card b, #picker .pk-card small { display: block; margin: 0 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #1a1a1a; font-family: inherit; }
+#picker .pk-card b { margin-top: 6px; font-size: 14px; line-height: 18px; font-weight: 600; }
+#picker .pk-card small { min-height: 15px; color: #5f5a52; font-size: 12px; line-height: 15px; }
+@keyframes pk-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #picker, #picker .pk-card { animation: none; transition: none; } }

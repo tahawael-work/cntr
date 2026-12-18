@@ -24,32 +24,33 @@
         } catch { try { themes = JSON.parse(read('counter_files')['themes/themes.json']); } catch { themes = [{ id: 'dream', name: 'New counter' }]; } }
         const last = saved('theme') || 'dream';
         const all = themes.flatMap(t => {
-            if (!t.layouts) return [{ theme: t.id, file: t.id, name: t.name, small: '', last: t.id === last }];
+            if (!t.layouts) return [{ group: '', theme: t.id, file: t.id, name: t.name, small: '', last: t.id === last }];
             const look = t.layouts.some(l => l.id === saved(`${t.id}_look`)) ? saved(`${t.id}_look`) : t.layouts[0].id;
-            return t.layouts.map(l => ({ theme: t.id, look: l.id, file: `${t.id}-${l.id}`, name: l.name, small: t.name, last: t.id === last && l.id === look }));
+            return t.layouts.map(l => ({ group: t.name, theme: t.id, look: l.id, file: `${t.id}-${l.id}`, name: l.name, small: '', last: t.id === last && l.id === look }));
         });
-        all.push({ old: true, file: 'old', name: 'Old counter', small: 'The one you know' });
+        all.push({ group: '', old: true, file: 'old', name: 'Old counter', small: 'The one you know' });
         return new Promise(done => {
             const style = Object.assign(document.createElement('style'), { textContent: `
                 html.picking, html.picking body { background: #f2eadf !important; }
                 html.picking body > :not(#pick) { display: none !important; }
                 html.picking body::before { content: none !important; }
-                html.picking body > #pick { --w: min(21vw, 21vh); --gap: min(16px, 1.6vh); position: fixed; inset: 0; z-index: 9999; display: grid !important; place-content: center; gap: min(22px, 2.2vh); box-sizing: border-box; overflow: hidden; color: #1a1a1a; font: 400 14px/18px 'Segoe UI', system-ui, sans-serif; }
-                #pick h1 { margin: 0; color: inherit; font: 600 26px/32px 'Segoe UI', system-ui, sans-serif; text-align: center; }
-                #pick div { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--w) * 4 + var(--gap) * 3 + 2px); }
-                @media (min-aspect-ratio: 13 / 10) { html.picking body > #pick { --w: min(17vw, 31vh); } #pick div { width: calc(var(--w) * 5 + var(--gap) * 4 + 2px); } }
-                #pick button { display: block; box-sizing: border-box; width: var(--w); margin: 0; padding: 6px 6px 9px; border: 0; border-radius: 16px; background: #ffffff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s; }
+                html.picking body > #pick { --w: 170px; position: fixed; inset: 0; z-index: 9999; display: grid !important; place-content: center; justify-items: center; gap: 10px; padding: 12px; box-sizing: border-box; overflow: hidden; color: #1a1a1a; font: 400 14px/18px 'Segoe UI', system-ui, sans-serif; }
+                #pick h1 { margin: 0 0 4px; color: inherit; font: 600 26px/32px 'Segoe UI', system-ui, sans-serif; text-align: center; }
+                #pick section { width: min(calc(96vw - 24px), calc(var(--w) * 8 + 84px)); }
+                #pick h2 { margin: 2px 2px 6px; color: #5f5a52; font: 600 13px/18px 'Segoe UI', system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+                #pick .cards { display: grid; grid-template-columns: repeat(auto-fill, var(--w)); gap: 12px; }
+                #pick button { display: block; box-sizing: border-box; width: var(--w); margin: 0; padding: 5px 5px 7px; border: 0; border-radius: 14px; background: #ffffff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .12s; }
                 #pick button.last { outline: 3px solid #cdbee8; }
                 #pick button:is(:hover, :focus-visible) { transform: translateY(-3px); outline: 3px solid #1a1a1a; }
-                #pick img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 11px; background: #cdbee8; object-fit: cover; }
-                #pick b, #pick small { display: block; margin: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-                #pick b { margin-top: 7px; font-size: 15px; line-height: 19px; font-weight: 600; }
-                #pick small { min-height: 16px; color: #5f5a52; font-size: 12px; line-height: 16px; }
-                #pick label { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 15px; line-height: 24px; cursor: pointer; }
+                #pick img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #cdbee8; object-fit: cover; }
+                #pick b, #pick small { display: block; margin: 0 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+                #pick b { margin-top: 6px; font-size: 14px; line-height: 18px; font-weight: 600; }
+                #pick small { min-height: 15px; color: #5f5a52; font-size: 12px; line-height: 15px; }
+                #pick label { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; font-size: 15px; line-height: 24px; cursor: pointer; }
                 #pick input { width: 20px; height: 20px; margin: 0; accent-color: #1a1a1a; cursor: pointer; }
                 @media (prefers-reduced-motion: reduce) { #pick button { transition: none; } }` });
             const box = Object.assign(document.createElement('div'), { id: 'pick' });
-            box.innerHTML = '<h1>Pick your counter</h1><div></div><label><input type="checkbox"> Remember my choice</label>';
+            box.innerHTML = '<h1>Pick your counter</h1><label><input type="checkbox"> Remember my choice</label>';
             all.forEach(one => {
                 const button = document.createElement('button'), img = document.createElement('img');
                 const name = Object.assign(document.createElement('b'), { textContent: one.name }), small = Object.assign(document.createElement('small'), { textContent: one.last ? 'Last used' : one.small });
@@ -66,15 +67,31 @@
                     const choice = one.old ? 'old' : 'new';
                     if (box.querySelector('input').checked) keep('counter_choice', choice);
                     box.remove();
+                removeEventListener('resize', fit);
                     style.remove();
                     html.classList.remove('picking');
                     done(choice);
                 });
-                box.querySelector('div').append(button);
+                let group = [...box.querySelectorAll('section')].find(g => g.dataset.group === one.group);
+                if (!group) {
+                    group = Object.assign(document.createElement('section'), { innerHTML: '<h2></h2><div class="cards"></div>' });
+                    group.dataset.group = one.group;
+                    group.querySelector('h2').textContent = one.group;
+                    if (!one.group) group.querySelector('h2').remove();
+                    box.querySelector('label').before(group);
+                }
+                group.querySelector('.cards').append(button);
             });
             document.head.append(style);
             document.body.append(box);
             html.classList.add('picking');
+            // Cards as big as fit without scrolling
+            const fit = () => {
+                let w = 176;
+                do { box.style.setProperty('--w', `${w -= 4}px`); } while (w > 84 && (box.scrollHeight > innerHeight || box.scrollWidth > innerWidth));
+            };
+            fit();
+            addEventListener('resize', fit);
         });
     }
 

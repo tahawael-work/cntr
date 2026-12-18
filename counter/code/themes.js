@@ -92,38 +92,78 @@ function pickTheme(theme) {
     glitch('tear1', 260);
 }
 
+// The theme picker: a picture of every theme and layout (start/small), grouped. Opened by the Themes button
+const picker = Object.assign(document.createElement('div'), { id: 'picker', hidden: true });
+picker.dataset.noShot = '';
+picker.setAttribute('role', 'dialog');
+picker.setAttribute('aria-modal', 'true');
+picker.setAttribute('aria-label', 'Themes');
+picker.innerHTML = '<div class="pk-panel"><div class="pk-top"><h2>Themes</h2><span class="pk-tools"></span><button type="button" class="pk-x" aria-label="Close">&#10005;</button></div><div class="pk-groups"></div></div>';
+document.body.append(picker);
+const moreTools = document.querySelector('.theme-more');
+if (moreTools) picker.querySelector('.pk-tools').append(...moreTools.children);
+picker.querySelector('.pk-x').addEventListener('click', () => { showThemes(false); $('themeBtn')?.focus(); });
+picker.addEventListener('pointerdown', e => { if (e.target === picker) showThemes(false); });
+
+function pickCard(theme, look, name, small) {
+    const card = document.createElement('button'), img = new Image(), now = theme === root.dataset.theme && (!look || look === root.dataset.look);
+    card.type = 'button';
+    card.className = 'pk-card';
+    card.setAttribute('aria-pressed', now);
+    img.alt = '';
+    img.loading = 'lazy';
+    img.onerror = () => img.removeAttribute('src');
+    img.src = window.COUNTER.link(`start/small/${look ? `${theme}-${look}` : theme}.jpg`);
+    const b = Object.assign(document.createElement('b'), { textContent: name }), s = Object.assign(document.createElement('small'), { textContent: now ? 'Now' : small });
+    card.append(img, b, s);
+    card.addEventListener('click', () => {
+        if (look) localStorage.setItem(`${theme}_look`, look);
+        pickTheme(theme);
+        showThemes(false);
+        $('themeBtn')?.focus();
+    });
+    return card;
+}
+
 function drawThemes() {
-    $('themeList')?.replaceChildren(...Object.entries(THEMES).map(([id, name]) => {
-        const item = document.createElement('button');
-        item.setAttribute('role', 'menuitemradio');
-        item.setAttribute('aria-checked', id === root.dataset.theme);
-        item.textContent = name;
-        item.addEventListener('click', () => { pickTheme(id); if (!LOOK_SETS[id]) showThemes(false); $('themeBtn').focus(); });
-        return item;
-    }));
-    if (!$('lookList')) return;
-    const title = document.createElement('small');
-    title.textContent = 'Layout';
-    $('lookList').replaceChildren(title, ...Object.entries(looks()).map(([id, name]) => {
-        const item = document.createElement('button');
-        item.setAttribute('role', 'menuitemradio');
-        item.setAttribute('aria-checked', id === root.dataset.look);
-        item.textContent = name;
-        item.addEventListener('click', () => { localStorage.setItem(lookKey(), id); applyTheme(root.dataset.theme); updateUI(); $('lookList').querySelector('[aria-checked="true"]').focus(); });
-        return item;
-    }));
+    const groups = picker.querySelector('.pk-groups'), singles = document.createElement('section');
+    singles.className = 'pk-group';
+    singles.append(Object.assign(document.createElement('div'), { className: 'pk-cards' }));
+    const sections = [singles];
+    THEME_LIST.forEach(t => {
+        if (!t.layouts) return singles.firstChild.append(pickCard(t.id, null, t.name, ''));
+        const sec = document.createElement('section'), cards = Object.assign(document.createElement('div'), { className: 'pk-cards' });
+        sec.className = 'pk-group';
+        sec.append(Object.assign(document.createElement('h3'), { textContent: t.name }), cards);
+        t.layouts.forEach(l => cards.append(pickCard(t.id, l.id, l.name, '')));
+        sections.push(sec);
+    });
+    groups.replaceChildren(...sections);
 }
 
 function showThemes(open) {
-    if (!$('themeMenu')) return;
-    $('themeMenu').hidden = !open;
-    $('themeBtn').setAttribute('aria-expanded', open);
+    if (open) drawThemes();
+    picker.hidden = !open;
+    $('themeBtn')?.setAttribute('aria-expanded', open);
+    if (!open) return;
+    fitPicker();
+    picker.querySelector('[aria-pressed="true"]')?.focus();
 }
+// Cards as big as fit without scrolling
+function fitPicker() {
+    if (picker.hidden) return;
+    const panel = picker.querySelector('.pk-panel');
+    let w = 184;
+    do { picker.style.setProperty('--w', `${w -= 4}px`); } while (w > 84 && (panel.scrollHeight > innerHeight - 24 || panel.scrollWidth > panel.clientWidth));
+}
+window.addEventListener('resize', fitPicker);
+if ($('themeMenu')) $('themeMenu').hidden = true;
+$('themeBtn')?.setAttribute('aria-controls', 'picker');
+$('themeBtn')?.setAttribute('aria-haspopup', 'dialog');
 $('themeBtn')?.addEventListener('click', () => {
-    showThemes($('themeMenu').hidden);
-    if (isPage() && !$('themeMenu').hidden) showExtras(false);   // one at a time, they'd overlap
+    showThemes(picker.hidden);
+    if (!picker.hidden) showExtras(false);
 });
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu-wrap')) showThemes(false); });
 
 // Windows you can put away, in Dreamcore only: the x hides one, the taskbar brings it back
 const putAway = () => { try { return JSON.parse(localStorage.getItem('putAway')) || []; } catch { return []; } };

@@ -1,5 +1,48 @@
-// ------------------------------------------------------------------
-// The work links: Aspect, the form and its questions. They only open inside the company.
-// Scrambled so a search doesn't find them, but not secret: anyone who tries can read them here.
-// ------------------------------------------------------------------
-window.BREAKS_CONFIG ??= JSON.parse(atob('eyJhc3BlY3QiOiJodHRwczovL2FsdGJ0aHB3d2ZjZW0wMS5jdmNhdXRoLmNvbSIsInBhZ2UiOiIvV0ZPL2RlZmF1bHQvV0ZNL1NjaGVkdWxlRWRpdG9yIiwiYXBpIjoiL1dmbURhdGEvYXBpL2RlZmF1bHQvU2NoZWR1bGVFZGl0b3JEYXRhL1Jlc29sdXRpb25zIiwicXVlcnkiOnsicGVyc3BlY3RpdmVTSyI6Ii05ODk5OTk5OTg2NjQiLCJkZWZhdWx0U3RhdGVTSyI6Ii05ODk5OTk5OTg2NTYifSwia2V5cyI6eyIwLjUiOiJ3b3JrIiwiLTk4OTk5OTk5ODYzOCI6ImJyZWFrIiwiLTk4OTk5OTk5ODYyOSI6Imx1bmNoIiwiLTk4OTk5OTk5ODY1NiI6Im9mZiIsIi05ODg5NTMzODIwMzIiOiJicmVhayIsIi05ODg5NTMzODE5NjEiOiJsdW5jaCJ9LCJmb3JtIjoiaHR0cHM6Ly9mb3Jtcy5vZmZpY2UuY29tL3IvOFJBR3hheENFQyIsImZvcm1TaXRlcyI6WyJodHRwczovL2Zvcm1zLmNsb3VkLm1pY3Jvc29mdCIsImh0dHBzOi8vZm9ybXMub2ZmaWNlLmNvbSJdLCJxdWVzdGlvbnMiOnsiaWQiOiJyNTJjNWY5NjAwNDQ0NGY5ZDkzZDIyNTU3YWQwNjE3ZTQiLCJ0eXBlIjoicjhhMTMwY2ZlZmY3NzQ2NTFhYzVkYmY4NWM5NTc3Nzg2IiwiaG91ciI6InIzOGQ4ZDkwOWUyMDg0NWI3YTFjODVjNzk5YzRkZTFkZSIsIm1pbnV0ZSI6InI5MjJhYmVmYWQxM2U0MDRiYmQyMjQ4OGEyYzIwNTEzMiIsImhhbGYiOiJyNTBjOTBjOTUyOWI2NGQ1N2FmYTVmMDU0NTZiYjEzOTMiLCJyZWFzb24iOiJyYTZmZWRkZTdhMGI0NDhiYzkwNTA5MDAzYzJmMzVlNjQifSwibmFtZXMiOnsiLTk4OTk5NzUzNTgzOSI6IlBlZXIgQ29hY2hpbmciLCItOTg5OTk3NTM1NzcwIjoiVGVhbSBMZWFkIFBlZXIgQ29hY2giLCItOTg5OTk3NTM1Njc0IjoiVW5wbGFubmVkIENvYWNoaW5nIiwiLTk4OTk5NzUzNTY0NCI6IlVucGxhbm5lZCBUZWFtIE1lZXRpbmciLCItOTg5OTk3NTM1NjM4IjoiTG9ja2Rvd24gT25lIG9uIE9uZSIsIi05ODk5OTc1MzU2MjkiOiJMb2NrZG93biBBdHRuZCBDb2FjaCIsIi05ODk5OTc1MzU2MTciOiJMb2NrZG93biBTcG90IENvYWNoIiwiLTk4OTk5NzUzNTM2NiI6IkNvYWNoaW5nIiwiLTk4OTE4ODg0NzkyMCI6IkFwcHJvdmVkIFVucGxhbm5lZCBDb2FjaGluZyIsIi05ODk5OTc1MzU4ODQiOiJDcml0aWNhbCBDb2FjaGluZyIsIi05ODk5OTc1MzU3OTQiOiJUZWFtIE1lZXRpbmciLCItOTg5OTk3NTM1ODkwIjoiT25lIG9uIE9uZXMiLCItOTg5OTk3NTM1ODg3IjoiUXVpY2sgSGl0IENvYWNoaW5nIiwiLTk4ODc4MDUxNjcwNyI6Ikh1ZGRsZSIsIi05ODg5NTMzODE5NjkiOiJIdWRkbGUgbWVldGluZyIsIi05ODg5NTMzODE4MzQiOiJUZWFtIE1lZXRpbmcifX0='));
+window.BREAKS_CONFIG ??= {
+    aspect: 'https://altbthpwwfcem01.cvcauth.com',
+    page: '/WFO/default/WFM/ScheduleEditor',
+    api: '/WfmData/api/default/ScheduleEditorData/Resolutions',
+    query: {
+        perspectiveSK: '-989999998664',
+        defaultStateSK: '-989999998656'
+    },
+    keys: {
+        '0.5': 'work',
+        '-989999998638': 'break',
+        '-989999998629': 'lunch',
+        '-989999998656': 'off',
+        '-988953382032': 'break',
+        '-988953381961': 'lunch'
+    },
+    form: 'https://forms.office.com/r/8RAGxaxCEC',
+    formSites: [
+        'https://forms.cloud.microsoft',
+        'https://forms.office.com'
+    ],
+    questions: {
+        id: 'r52c5f96004444f9d93d22557ad0617e4',
+        type: 'r8a130cfeff774651ac5dbf85c9577786',
+        hour: 'r38d8d909e20845b7a1c85c799c4de1de',
+        minute: 'r922abefad13e404bbd22488a2c205132',
+        half: 'r50c90c9529b64d57afa5f05456bb1393',
+        reason: 'ra6fedde7a0b448bc90509003c2f35e64'
+    },
+    names: {
+        '-989997535839': 'Peer Coaching',
+        '-989997535770': 'Team Lead Peer Coach',
+        '-989997535674': 'Unplanned Coaching',
+        '-989997535644': 'Unplanned Team Meeting',
+        '-989997535638': 'Lockdown One on One',
+        '-989997535629': 'Lockdown Attnd Coach',
+        '-989997535617': 'Lockdown Spot Coach',
+        '-989997535366': 'Coaching',
+        '-989188847920': 'Approved Unplanned Coaching',
+        '-989997535884': 'Critical Coaching',
+        '-989997535794': 'Team Meeting',
+        '-989997535890': 'One on Ones',
+        '-989997535887': 'Quick Hit Coaching',
+        '-988780516707': 'Huddle',
+        '-988953381969': 'Huddle meeting',
+        '-988953381834': 'Team Meeting'
+    }
+};

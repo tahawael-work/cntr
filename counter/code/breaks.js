@@ -522,7 +522,7 @@ async function helper(C) {
         if (!document.scripts.length) {                           // the bare page: no need to show its 404
             document.title = 'Breaks link';
             document.body.replaceChildren(bar);
-            return say('Connected. Keep this tab open during your shift.');
+            return say('Connected. Keep this window open during your shift.');
         }
         say('Connected. Keep this tab open during your shift.');
         await wait(6000);
@@ -707,7 +707,8 @@ showZone();
 // --- the link to the Aspect tab ---
 const EVERY = 10 * MIN;                                          // only while you're on shift
 const CALM = '/breaks.txt';                                      // a bare page on Aspect's site. Its real pages reload themselves, which cuts the link
-let aspect = null, heardAt = 0, askedAt = 0, news = '', signedOut = false;
+const LINK_WINDOW = 'popup,width=420,height=160';                // a small window you can minimize, instead of a tab
+let aspect = null, heardAt = 0, askedAt = 0, news = '', hint = '', signedOut = false;
 let gotAt = Number(localStorage.getItem('schedule_got')) || 0;
 const linked = () => isOpen(aspect) && Date.now() - heardAt < QUIET;
 const onShift = now => { const day = saved[dayOf(now)]; return !!day?.length && now > day[0].from - 60 * MIN && now < day.at(-1).to; };
@@ -718,7 +719,7 @@ function showLink() {
     $('bLink').textContent = !ready() ? 'Set up' : signedOut ? 'Sign in to Aspect' : linked() ? 'Refresh' : byPaste() ? 'Update schedule' : 'Connect Aspect';
     $('bForm').hidden = !ready() || !gotAt || formLinked() || byPaste();
     $('bConnect').textContent = byPaste() ? 'Open Aspect' : 'Connect Aspect';
-    say(news || (gotAt ? `${ago()}${!linked() ? (byPaste() ? '' : ', not connected') : formLinked() ? ', form ready' : ''}` : ''));
+    say(news || hint || (gotAt ? `${ago()}${!linked() ? (byPaste() ? '' : ', not connected') : formLinked() ? ', form ready' : ''}` : ''));
 }
 
 // "break moved from 10:30 AM to 12:30 PM"
@@ -794,6 +795,7 @@ window.addEventListener('message', e => {
         const fresh = !linked();
         aspect = e.source;
         heardAt = Date.now();
+        hint = '';                                               // the bookmark was clicked, so the "click it" hint is done
         if (e.data.is === 'schedule') return take(e.data);
         if (fresh && $('breakSetup').classList.contains('active')) { closeModals(); toast('Aspect connected'); }
         if (Date.now() - gotAt > 2 * MIN && Date.now() - askedAt > MIN && (signedOut || onShift(Date.now()) || !saved[dayOf(Date.now())] || !askedAt)) ask();
@@ -840,6 +842,7 @@ window.addEventListener('message', e => {
 function connect() {
     if (!ready()) return openSetup();
     news = '';
+    hint = '';
     if (byPaste() && !linked()) {
         if (!window.open(C().aspect + C().page, 'breaks-aspect-page')) return say('Your browser blocked the tab. Allow pop-ups for this page.', true);
         return say('On Aspect: click an empty spot, Ctrl+A, Ctrl+C. Then come back here and press Ctrl+V.');
@@ -857,12 +860,14 @@ function connect() {
             if (heardAt >= asked) return;
             heardAt = 0;
             showLink();
-            say(lost ? 'Click your Breaks bookmark on the Aspect tab.' : "The Aspect tab isn't answering. Click Connect Aspect.", true);
+            say(lost ? 'Click your Breaks bookmark in the Aspect window.' : "The Aspect window isn't answering. Click Connect Aspect.", true);
         }, 10000);
     }
-    const blocked = 'Your browser blocked the tab. Allow pop-ups for this page.';
-    if (!window.open(C().aspect + CALM, 'breaks-aspect')) { setupSay(blocked, true); return say(blocked, true); }
-    say("Click your Breaks bookmark on the tab that opened (it says 404, that's fine), then leave it open.");
+    const blocked = 'Your browser blocked the window. Allow pop-ups for this page.';
+    if (!window.open(C().aspect + CALM, 'breaks-aspect', LINK_WINDOW)) { setupSay(blocked, true); return say(blocked, true); }
+    // Stays on screen until the bookmark connects, so the 404 doesn't look like a failure
+    hint = "A small window opened. It says 404, that's expected. Click your Breaks bookmark in it, then minimize it and leave it open.";
+    showLink();
 }
 $('bLink').addEventListener('click', () => localStorage.getItem('schedule_id') ? connect() : openSetup());
 $('bConnect').addEventListener('click', connect);

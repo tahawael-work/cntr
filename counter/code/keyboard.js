@@ -18,7 +18,7 @@ $('signinOverlay').addEventListener('click', closeModals);
 
 // Words you can type anywhere outside a field
 const sequences = {
-    vforv: () => {
+    cforv: () => {
         // Starts on the next minute, so Copy right away still works
         const next = new Date(Date.now() + 60000), two = n => String(n).padStart(2, '0');
         $('auxTime').value = `${two(next.getHours())}:${two(next.getMinutes())}`;
@@ -102,6 +102,12 @@ function finesseBar(states) {
         }, at - Date.now());
         words.textContent = `${name} at ${time.value}. Keep this tab open.`;
         bar.replaceChildren(words, cancel);
+        // Hide after 1 second (1000ms)
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+            words.hidden = true;
+        }, 1000);
+
     };
     cancel.onclick = choosing;
     close.onclick = stop;

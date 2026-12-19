@@ -15,6 +15,7 @@
     "themes/frutiger-aero/frutiger-aero.css",
     "themes/pages.css",
     "themes/myspace/myspace.css",
+    "themes/dreamcore/calculator.css",
     "themes/cutecore/cutecore.css"
   ],
   "code": [
@@ -27,6 +28,7 @@
     "counter/code/pictures.js",
     "themes/dreamcore/windows.js",
     "counter/code/tools.js",
+    "themes/dreamcore/calculator.js",
     "counter/code/screenshot-fonts.js",
     "themes/frutiger-aero/screenshot.js",
     "themes/myspace/screenshot.js",

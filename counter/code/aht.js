@@ -869,15 +869,6 @@
         }
     }
 
-    // Bookmarklet hook
-    window.addEventListener('message', event => {
-        const data = event.data;
-        if (!data || data.type !== 'counter-tableau' || (!data.today && !data.total)) return;
-        saveJson(KEEP_CSV, data);
-        activeDay = data.today?.day || activeDay;
-        draw();
-    });
-
     place();
     document.addEventListener('DOMContentLoaded', place);
 })();

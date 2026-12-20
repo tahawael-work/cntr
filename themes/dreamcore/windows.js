@@ -23,9 +23,10 @@ const START = {
     daysWin: { x: middle - 360, y: 360 }, extraTools: { x: middle - 320, y: 120 }
 };
 let spotOf = win => spots?.[win.id] || START[win.id];
-const MIN_Z = .7, MAX_Z = 1.5;
+const MIN_Z = .75, MAX_Z = 1.5;
 const freeSize = win => win.dataset.resize === 'free';
-// A window's own size before any resizing, measured once
+const insideEls = win => win.querySelectorAll(':scope > :not(.edge, .grip, .titlebar, .calendar-header, .menubar), :scope > :not(.edge, .grip, .titlebar, .calendar-header, .menubar) *');
+// A window's own size at zoom 1, measured live so stale pre-load heights can never stick
 function natural(win) {
     if (win.offsetWidth) {
         const keep = [win.style.width, win.style.height, win.style.getPropertyValue('--z')];
@@ -35,48 +36,68 @@ function natural(win) {
     }
     return { w: Number(win.dataset.baseW) || 0, h: Number(win.dataset.baseH) || 0 };
 }
+// Un-zoomed single-line width needed by a window's .menubar so items never wrap onto 2 lines
+function minMenuWidth(win) {
+    const bar = win.querySelector(':scope > .menubar');
+    if (!bar || !bar.offsetWidth) return 0;
+    const btns = [...bar.querySelectorAll(':scope > button, :scope > .menu-wrap > button')];
+    const kept = btns.map(b => b.style.whiteSpace);
+    btns.forEach(b => { b.style.whiteSpace = 'nowrap'; });
+    const need = btns.reduce((s, b) => s + b.getBoundingClientRect().width, 0);
+    btns.forEach((b, i) => { b.style.whiteSpace = kept[i]; });
+    const cs = getComputedStyle(win);
+    const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+    return Math.ceil(need + pad + 12);
+}
+// Ensure the window box wraps all visible content inside it so nothing can ever spill outside
+function clampToContent(win, w, h) {
+    const box = win.getBoundingClientRect();
+    let maxR = box.right, maxB = box.bottom;
+    for (const el of insideEls(win)) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (r.right > maxR) maxR = r.right;
+        if (r.bottom > maxB) maxB = r.bottom;
+    }
+    const extraW = Math.ceil(maxR - box.right);
+    const extraH = Math.ceil(maxB - box.bottom);
+    if (extraW > 1) { w += extraW + 2; win.style.width = `${w}px`; }
+    if (extraH > 1) { h += extraH + 2; win.style.height = `${h}px`; }
+    return { w, h };
+}
 // How much the inside scales for a size: as big as it can get while everything still fits, so a window
 // made taller grows its inside too (it spreads out sideways to make room), not just empty space
 function fitZoom(win, w, h) {
-    if (freeSize(win) || !natural(win).w) { win.style.setProperty('--z', 1); return; }
-    // Only the window's own size is measured, never its children's rectangles: those come back in different
-    // units depending on the browser's CSS zoom handling, which made every zoom look "too big" in some builds
-    // (everything stuck at the minimum, with dead space). At a given width and a free height, the window is
-    // exactly as tall as its content needs, and as wide as its content's minimum: that must fit the window.
-    const keep = [win.style.width, win.style.height];
-    win.style.width = `${w}px`;
+    if (freeSize(win) || !natural(win).w) { win.style.setProperty('--z', 1); return { w, h }; }
+    // Fits = the window didn't have to grow, and nothing inside it spills over or gets squashed
     const fits = z => {
         win.style.setProperty('--z', z);
-        win.style.height = '';
-        return win.offsetWidth <= w + 1 && win.offsetHeight <= h + 1;
+        if (win.offsetWidth > w + 1 || win.offsetHeight > h + 1) return false;
+        const box = win.getBoundingClientRect();
+        for (const el of insideEls(win)) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) continue;                         // hidden bits
+            if (r.right > box.right + 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1) return false;
+            if (el.clientWidth && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === 'visible') return false;
+        }
+        return true;
     };
     let lo = MIN_Z, hi = MAX_Z;
-    if (fits(hi)) lo = hi;
-    else for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-    [win.style.width, win.style.height] = keep;
+    if (fits(hi)) return { w, h };
+    for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
     win.style.setProperty('--z', lo.toFixed(4));
+    return clampToContent(win, w, h);
 }
 // The smallest a window can be
 function smallest(win) {
-    if (freeSize(win)) {
-        const keep = [win.style.width, win.style.height];
-        win.style.width = win.style.height = '0px';
-        const min = { w: Math.max(200, win.offsetWidth), h: Math.max(120, win.offsetHeight) };
-        [win.style.width, win.style.height] = keep;
-        return min;
+    if (!freeSize(win)) {
+        const base = natural(win);
+        return { w: Math.max(base.w * MIN_Z, minMenuWidth(win)), h: Math.max(base.h * MIN_Z, 80) };
     }
-    // The title bar and menu row never scale, so "natural size x MIN_Z" is too small. Measure what the inside
-    // really needs at the lowest zoom: width = the old guess (never squash the layout further than designed),
-    // height = whatever the content is when the window is allowed to be as tall as it wants. Measuring it
-    // ourselves means this doesn't depend on min-height: min-content, which only some browsers honour.
-    const base = natural(win);
-    const keep = [win.style.width, win.style.height, win.style.getPropertyValue('--z')];
-    win.style.setProperty('--z', MIN_Z);
-    win.style.height = '';
-    win.style.width = `${Math.ceil(base.w * MIN_Z)}px`;
-    const min = { w: Math.max(Math.ceil(base.w * MIN_Z), win.offsetWidth), h: win.offsetHeight };
+    const keep = [win.style.width, win.style.height];
+    win.style.width = win.style.height = '0px';
+    const min = { w: Math.max(200, win.offsetWidth), h: Math.max(120, win.offsetHeight) };
     [win.style.width, win.style.height] = keep;
-    win.style.setProperty('--z', keep[2] || 1);
     return min;
 }
 const shiftWindow = (win, at) => {
@@ -84,8 +105,8 @@ const shiftWindow = (win, at) => {
     win.style.minWidth = win.style.minHeight = 'min-content';      // never smaller than what's inside, nothing spills out
     if (at.w && at.h) {
         const min = win.offsetWidth && !win.matches('.dragging') ? smallest(win) : null;
-        const w = min ? Math.max(at.w, Math.round(min.w)) : at.w;
-        const h = min ? Math.max(at.h, Math.round(min.h)) : at.h;
+        const w = min ? Math.max(at.w, Math.ceil(min.w)) : at.w;
+        const h = min ? Math.max(at.h, Math.ceil(min.h)) : at.h;
         win.style.width = `${w}px`; win.style.height = `${h}px`;
         fitZoom(win, w, h);
     } else {
@@ -203,11 +224,45 @@ const keepFit = new ResizeObserver(list => list.forEach(({ target }) => {
     requestAnimationFrame(() => {
         refit.delete(win);
         const at = spotOf(win);
-        if (at?.w && at?.h && win.offsetWidth && (!win.hasAttribute('data-window') || onDesk())) shiftWindow(win, at);   // re-clamps the size as well as the zoom: the inside may now need more room
+        if (at?.w && at?.h && win.offsetWidth && (!win.hasAttribute('data-window') || onDesk())) fitZoom(win, at.w, at.h);
     });
 }));
 const watchInside = win => [...win.children].forEach(c => { if (!c.matches('.titlebar, .calendar-header, .menubar, .grip, .edge')) keepFit.observe(c); });
 windows.forEach(win => { makeMovable(win, placeWindows); keepSquare.observe(win); watchInside(win); });
+// ------------------------------------------------------------------
+// Remember open / minimized state across refreshes (localStorage.win_open)
+// ------------------------------------------------------------------
+const OPEN_KEY = 'win_open';
+const readOpen = () => { try { return JSON.parse(localStorage.getItem(OPEN_KEY)) || {}; } catch { return {}; } };
+const saveOpen = (id, open) => {
+    if (!id) return;
+    const map = readOpen();
+    map[id] = !!open;
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify(map)); } catch { /* private mode */ }
+};
+const syncTaskAria = win => {
+    if (!win.id) return;
+    const t = document.querySelector(`[data-show="${win.id}"]`);
+    if (t) t.setAttribute('aria-pressed', String(!win.hidden));
+};
+const REMEMBER_SKIP = /^(msnDbWin|extraTools|signIn|signinOverlay|galleryBox|calendarModal)$/i;
+function watchOpenState(win, restoreNow = false) {
+    if (!win.id || win.dataset.openWatched || REMEMBER_SKIP.test(win.id) || win.classList.contains('calendar-wrapper')) return;
+    win.dataset.openWatched = '1';
+    if (restoreNow) {
+        const saved = readOpen();
+        if (Object.prototype.hasOwnProperty.call(saved, win.id)) {
+            win.hidden = !saved[win.id];
+            syncTaskAria(win);
+        }
+    }
+    new MutationObserver(() => {
+        saveOpen(win.id, !win.hidden);
+        syncTaskAria(win);
+    }).observe(win, { attributes: true, attributeFilter: ['hidden'] });
+}
+windows.forEach(win => watchOpenState(win, true));
+
 
 // ------------------------------------------------------------------
 // Pop-up windows (Dreamcore). To make anything a window, give it:
@@ -237,6 +292,7 @@ function makePopup(win) {
     if (!win.closest('.container')) document.querySelector('.container')?.append(win);   // same layer as the other windows
     makeMovable(win, () => placePopup(win), onDesk);
     keepSquare.observe(win);
+    watchOpenState(win, false);
     win.querySelectorAll('[data-close]').forEach(x => x.addEventListener('click', () => {
         delete win.dataset.min;
         if (win.classList.contains('active')) closeModals(); else win.hidden = true;

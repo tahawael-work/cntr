@@ -26,6 +26,7 @@
     "counter/code/drawing.js",
     "counter/code/themes.js",
     "counter/code/pictures.js",
+    "counter/code/aht.js",
     "themes/dreamcore/windows.js",
     "counter/code/tools.js",
     "counter/code/screenshot-fonts.js",

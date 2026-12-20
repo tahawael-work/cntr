@@ -1,0 +1,19 @@
+/* --- Easter egg: type "calc" (calculator.js). Its own window: drag the title bar, – puts it in the taskbar --- */
+#calculatorWin { display: flex; flex-direction: column; width: 294px; height: 460px; }
+#calculatorWin[hidden] { display: none; }
+#calculatorWin.dragging iframe { pointer-events: none; }
+#calculatorX:disabled { color: #7a7770; text-shadow: 1px 1px 0 #ffffff; opacity: 1; cursor: default; pointer-events: none; }
+/* [data-window].dragging iframe { pointer-events: none; } is already declared for minesweeper and covers this window too */
+#calculatorBar { zoom: 1 !important; position: relative; flex: none; display: flex; align-items: center; gap: 0; padding: 0; margin: 2px 0 0; background: var(--face); }
+#calculatorBar > button { padding: 3px 7px; border: 0; background: none; color: var(--ink); font: 400 12px/18px var(--ui); cursor: pointer; }
+#calculatorBar > button:hover, #calculatorBar > button.open { background: var(--primary); color: var(--on-primary); }
+#calculatorBar .calc-menu { position: absolute; left: 0; top: 100%; z-index: 20; min-width: 156px; padding: 3px; border: 1px solid #111111; background: var(--face); box-shadow: var(--up), 3px 3px 0 rgba(0, 0, 0, .35); color: #111111; }
+#calculatorBar .calc-menu[hidden] { display: none; }
+#calculatorBar .calc-menu button { position: relative; display: block; width: 100%; padding: 4px 10px 4px 24px; border: 0; background: none; color: #111111; font: 400 12px/16px var(--ui); text-align: left; cursor: pointer; }
+#calculatorBar .calc-menu button:hover { background: var(--primary); color: var(--on-primary); }
+#calculatorBar .calc-menu button .chk { position: absolute; left: 8px; font-weight: 700; }
+#calculatorBar .calc-menu hr { margin: 3px 2px; border: 0; border-top: 1px solid #8b877e; box-shadow: 0 1px 0 #ffffff; }
+#calculatorBar .calc-help { min-width: 250px; padding: 6px 10px; font: 400 12px/18px var(--ui); }
+#calculatorBar .calc-help div { display: flex; justify-content: space-between; gap: 16px; white-space: nowrap; }
+#calculatorFrame { flex: 1; width: 100%; min-height: 0; margin-top: 2px; border: 0; background: #c0c0c0; box-shadow: var(--down); }
+:root:not([data-theme="dream"]) :is(#calculatorWin, #calculatorTask) { display: none !important; }

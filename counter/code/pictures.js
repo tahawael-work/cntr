@@ -383,6 +383,8 @@ const pictures = (() => {
         const box = $('galleryBox')?.querySelector('.gal-body');
         if (!box || (!force && !$('galleryBox').classList.contains('active'))) return;
         const hidden = hiddenKeys(), now = current()?.key, all = everything();
+        const prevScroll = box.querySelector('.gal-grid')?.scrollTop || 0;
+        const prevBoxScroll = box.scrollTop || 0;
         box.innerHTML = `<p class="gal-note">Click a picture to show it, drag to reorder, or give it to themes with the buttons under it. Yours stay in this browser. The images folder's can only be hidden.</p>
             <ul class="gal-grid"></ul>
             <div class="button-container"><button type="button" class="btn-main gal-add">Add pictures…</button></div>`;
@@ -418,6 +420,8 @@ const pictures = (() => {
             li.querySelector('.gal-pic').addEventListener('click', () => pick(p));
             grid.append(li);
         });
+        if (prevScroll) grid.scrollTop = prevScroll;
+        if (prevBoxScroll) box.scrollTop = prevBoxScroll;
         // Reordering: the dragged one moves as you go, the order is saved when you let go
         let dragged = null;
         grid.addEventListener('dragstart', e => { dragged = e.target.closest('.gal-item'); dragged?.classList.add('drag'); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; });

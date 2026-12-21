@@ -155,6 +155,7 @@ button { touch-action: manipulation; }
 
 /* --- Easter egg: type "pinball" (pinball.js). Its own window: drag the title bar, – puts it in the taskbar --- */
 #pinballWin { display: flex; flex-direction: column; width: 640px; height: 520px; }
+#pinballWin { filter: none !important; }
 [data-window].dragging iframe { pointer-events: none; }   /* a game inside would swallow the mouse */
 #pinballKeys { flex: none; margin: 3px 0 0; padding: 0 22px 0 6px; overflow: hidden; box-shadow: var(--down); font-size: 12px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--ink-soft); }
 #pinballKeys b { margin-left: 8px; padding: 0 4px; background: #e4e1d9; box-shadow: var(--up); color: var(--ink); font-weight: 700; }
@@ -247,3 +248,4 @@ button { touch-action: manipulation; }
 [data-theme="dream"][data-number="right"] .hero .counter-val span { transform-origin: 100% 0; padding: 0 0 0 8px; }
 [data-theme="dream"][data-number="right"] .hero .pic-wrap { left: 8px; right: auto; }
 
+.win, .taskbar, [data-window] { filter: none !important; }

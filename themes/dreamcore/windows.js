@@ -118,7 +118,7 @@ const shiftWindow = (win, at) => {
 // A window you haven't resized is as big as what's inside it. With the grid on, that's rounded up
 // to whole grid squares so its edges line up with the others, also when what's inside grows
 function roundUp(win) {
-    if (!snapping() || !win.offsetWidth || win.matches('.dragging')) return;
+    if (!snapping() || !win.offsetWidth) return;
     win.style.width = win.style.height = '';
     win.style.width = `${Math.ceil(win.offsetWidth / GRID) * GRID}px`;
     win.style.height = `${Math.ceil(win.offsetHeight / GRID) * GRID}px`;

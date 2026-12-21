@@ -494,6 +494,44 @@ async function helper(C) {
     document.body.append(bar);
     const say = text => { words.textContent = text; };
 
+    // Keeps Chrome/Edge from freezing or throttling this tab in the background. A held Web Lock
+    // and a live (loopback) WebRTC connection are both things the browser won't put to sleep.
+    if (!window.breaksAwake) {
+        try { navigator.locks.request('breaks-awake', () => new Promise(() => {})); } catch {}
+        try {
+            const a = new RTCPeerConnection(), b = new RTCPeerConnection();
+            a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);
+            b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
+            window.breaksAwake = [a, b, a.createDataChannel('breaks')];
+            a.createOffer().then(o => a.setLocalDescription(o).then(() => b.setRemoteDescription(o)).then(() => b.createAnswer()).then(r => b.setLocalDescription(r).then(() => a.setRemoteDescription(r)))).catch(() => {});
+        } catch { window.breaksAwake = true; }
+    }
+
+    // The "Keep awake" button. A browser only lets sound start after a real click on this page, so the
+    // first click anywhere starts a tone too quiet to hear; the browser counts a tab playing sound as
+    // in use. Each of the two tabs does this for itself.
+    const keep = document.createElement('button');
+    keep.textContent = 'Keep awake';
+    keep.style.cssText = 'flex:none;border:0;border-radius:14px;padding:6px 12px;background:#f2eadf;color:#1a1a1a;font:inherit;cursor:pointer';
+    bar.append(keep);
+    let hum = null;
+    const showHum = () => { keep.textContent = hum?.state === 'running' ? 'Awake' : 'Keep awake'; };
+    const startHum = () => {
+        if (hum) return hum.resume();
+        try {
+            hum = new AudioContext();
+            hum.onstatechange = showHum;
+            const tone = hum.createOscillator(), level = hum.createGain();
+            level.gain.value = 0.002;                            // too quiet to hear, but not silence
+            tone.frequency.value = 200;
+            tone.connect(level).connect(hum.destination);
+            tone.start();
+            showHum();
+        } catch {}
+    };
+    addEventListener('pointerdown', startHum, { once: true, capture: true });
+    keep.addEventListener('click', startHum);
+
     // ---------- Aspect ----------
     if (location.origin === C.aspect) {
         if (!window.breaksLinked) {

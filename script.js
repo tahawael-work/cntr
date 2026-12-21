@@ -54,7 +54,7 @@
     }
 
     // Loads once in the background and shares progress with the boot screen
-    let preloaded = null, preloadTask = null, loadFailed = null, progressListener = null, mounted = false;
+    let preloaded = null, preloadTask = null, loadFailed = null, progressListener = null, mounted = false, mountedOld = false, oldLoadTask = null, codeReady = null;
     const report = (pct, note) => progressListener?.(pct, note);
     function ensureLoaded(onProgress) {
         if (onProgress) progressListener = onProgress;
@@ -102,6 +102,38 @@
         return button;
     }
 
+    // The old counter: its own style and code, loaded behind #discstart when picked from the disc screen
+    function loadOld(onProgress) {
+        if (mountedOld) { onProgress?.(1, 'Ready'); return Promise.resolve(true); }
+        if (oldLoadTask) return oldLoadTask;
+        oldLoadTask = (async () => {
+            const base = PC || `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/`;
+            onProgress?.(0.15, 'Loading old style\u2026');
+            const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${base}style_old.css` });
+            await new Promise(ok => { css.onload = css.onerror = ok; document.head.append(css); });
+            onProgress?.(0.55, 'Loading old counter\u2026');
+            const back = switchButton('position:fixed;left:12px;bottom:12px;z-index:9999;width:auto;margin:0;padding:8px 14px;border:0;border-radius:12px;background:#f2eadf;color:#1a1a1a;font:600 13px/18px system-ui,sans-serif;cursor:pointer', 'Switch counter', 'old');
+            document.body.append(back);
+            html.classList.add('ready');
+            try { await import(`${base}script_old.js`); } catch (error) {
+                console.error('Old counter not loaded: ', error);
+                const overlay = document.getElementById('discstart');
+                for (const child of [...document.body.childNodes]) if (child !== overlay) child.remove();
+                document.body.insertBefore(document.createTextNode("The old counter couldn't load. Check your connection, then refresh."), overlay || null);
+                document.body.insertBefore(back, overlay || null);
+                onProgress?.(1, 'Failed to load');
+                return false;
+            }
+            // It starts when the page finishes loading. That has usually happened by now, so it gets those moments again
+            if (document.readyState !== 'loading') document.dispatchEvent(new Event('DOMContentLoaded'));
+            if (document.readyState === 'complete') window.dispatchEvent(new Event('load'));
+            mountedOld = true;
+            onProgress?.(1, 'Ready');
+            return true;
+        })().finally(() => { oldLoadTask = null; });
+        return oldLoadTask;
+    }
+
     // Mounts the counter into the page without removing #discstart so the overlay can fade out smoothly over it
     function mountCounter(all) {
         if (mounted) return true;
@@ -130,11 +162,77 @@
         );
         document.body.insertBefore(frag, overlay || null);
 
-        html.classList.add('ready');
         if (!window.COUNTER_FILES) document.querySelector('.theme-more')?.prepend(switchButton(''));
-        // All the code runs as one piece, so every file can use what the ones before it made
+        // All the code runs as one piece, so every file can use what the ones before it made.
+        // The empty module after it runs once that code has, which is how the page knows the counter is built
+        codeReady = new Promise(done => {
+            addEventListener('counter-code-ready', done, { once: true });
+            setTimeout(done, 15000);          // a broken theme still shows, rather than a blank page forever
+        });
         document.body.append(Object.assign(document.createElement('script'), { type: 'module', textContent: files.code.map(file => `// ===== ${file}\n${all[file]}`).join('\n') }));
+        document.body.append(Object.assign(document.createElement('script'), { type: 'module', textContent: "dispatchEvent(new Event('counter-code-ready'))" }));
         return true;
+    }
+
+    // Preloads every image referenced by the chosen theme/layout plus web fonts before fading out #discstart
+    async function waitThemeAssets(all, themeId, lookId, onProgress) {
+        const link = path => window.COUNTER_PICTURE_FILES?.[path] || at(all.where) + path;
+        const urls = new Set();
+        const themePrefix = `themes/${themeId}/`;
+        const looks = layouts(all);
+        const lookFile = looks.find(l => l.id === lookId)?.file;
+
+        for (const [file, content] of Object.entries(all)) {
+            if (typeof content !== 'string' || file === 'where') continue;
+            const isShared = file.startsWith('counter/');
+            const isTheme = file.startsWith(themePrefix);
+            const isLook = lookFile && (file === `${lookFile}.css` || file === `${lookFile}.html`);
+            if (!isShared && !isTheme && !isLook) continue;
+            const themeDir = file.match(/^themes\/[\w-]+\//)?.[0] || '';
+            const re = /(?:url\(|src=)["']?(\/themes\/|pictures\/)([\w./-]+)/g;
+            let m;
+            while ((m = re.exec(content)) !== null) {
+                const p = m[1] === 'pictures/' ? `${themeDir}pictures/${m[2]}` : `themes/${m[2]}`;
+                urls.add(link(p));
+            }
+        }
+
+        const list = [...urls];
+        const total = list.length + 1; // +1 for document.fonts.ready
+        let done = 0;
+        const tick = (label) => {
+            done++;
+            onProgress?.(0.7 + 0.3 * (done / total), label);
+        };
+
+        const loadImg = url => new Promise(res => {
+            const img = new Image();
+            const timer = setTimeout(res, 8000);
+            const finishImg = () => { clearTimeout(timer); res(); };
+            img.onload = () => { (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).finally(finishImg); };
+            img.onerror = finishImg;
+            img.src = url;
+            if (img.complete) finishImg();
+        }).then(() => tick(`Loading assets ${done}/${list.length}…`));
+
+        const fontsDone = (document.fonts?.ready || Promise.resolve()).then(() => tick('Finishing fonts…'));
+        await Promise.all([fontsDone, ...list.map(loadImg)]);
+    }
+
+    // Nothing of the counter shows until it is really ready: its code has run, the theme's images and fonts are in,
+    // and the browser has had a frame to lay it out. style.css keeps the body hidden until html.ready, and #discstart
+    // stays up in front of it, so nobody sees a half-loaded theme
+    let revealed = false;
+    async function reveal(all, onProgress) {
+        if (revealed) return;
+        revealed = true;
+        const themeId = html.dataset.theme || 'dream';
+        const lookId = localStorage.getItem(`${themeId}_look`);
+        try { await Promise.race([codeReady || Promise.resolve(), new Promise(done => setTimeout(done, 15000))]); } catch { /* show it anyway */ }
+        try { await waitThemeAssets(all, themeId, lookId, onProgress); } catch { /* show it anyway */ }
+        try { await (document.fonts?.ready || Promise.resolve()); } catch { /* show it anyway */ }
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        html.classList.add('ready');
     }
 
     // New or old counter: asked when the page opens, unless you already chose one. A link ending in ?counter=new or ?counter=old skips it too
@@ -291,7 +389,7 @@
                     T(th.name, SX + 6, SY + 18, C.paper);
                     if (layPick >= 0) T(th.lay[layPick].name, SX + 6, SY + 26, C.tan);
                     R(SX + 6, SY + 40, 96, 8, C.char);
-                    R(SX + 7, SY + 41, Math.floor(94 * shownPct / 4) * 4, 6, C.mint);
+                    R(SX + 7, SY + 41, Math.floor(94 * shownPct / 2) * 2, 6, C.mint);
                 }
                 g.restore();
             }
@@ -331,19 +429,10 @@
             function startBoot() {
                 mode = 'boot';
                 boot = 0;
-                loadDone = false;
-                loadPct = preloaded ? 1 : 0;
-                shownPct = preloaded ? 1 : 0;
-                hint(preloaded ? 'Ready\u2026' : 'Loading\u2026');
-                ensureLoaded((pct, note) => {
-                    loadPct = Math.max(loadPct, pct);
-                    if (mode === 'boot' && note) hint(note);
-                }).then(() => {
-                    loadPct = 1;
-                    loadDone = true;
-                });
+                shownPct = loadPct;
+                hint('Loading\u2026');
             }
-            function finish(choice) {
+            async function finish(choice) {
                 if (stop) return;
                 stop = true;
                 progressListener = null;
@@ -369,6 +458,21 @@
                 if (finalChoice === 'new' && preloaded && !mounted) {
                     html.classList.remove('discpicking');
                     mountCounter(preloaded);
+                    hint('Finishing up\u2026');
+                    // The disc screen stays up until the theme is completely ready, then fades into it
+                    try { await reveal(preloaded, (pct, note) => { if (note) hint(note); }); } catch { html.classList.add('ready'); }
+                    if (still.matches) {
+                        cleanup();
+                    } else {
+                        requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('fadeout')));
+                        setTimeout(cleanup, 480);
+                    }
+                    return;
+                }
+
+                // Fade smoothly into the old counter (already mounted behind #discstart)
+                if (finalChoice === 'old' && mountedOld) {
+                    html.classList.remove('discpicking');
                     if (still.matches) {
                         cleanup();
                     } else {
@@ -380,15 +484,40 @@
 
                 cleanup();
             }
+            function beginLoad(th) {
+                const chosenLook = layPick >= 0 && th.lay ? th.lay[layPick]?.id : null;
+                const themeId = th.old ? null : (fanTh >= 0 ? TH[fanTh].id : th.id);
+                loadDone = th.old ? mountedOld : false;
+                loadPct = loadDone ? 1 : 0;
+                shownPct = loadPct;
+                const onProg = (pct, note) => {
+                    loadPct = Math.max(loadPct, pct);
+                    if (mode === 'boot' && note) hint(note);
+                };
+                if (th.old) {
+                    loadOld(onProg).then(() => {
+                        loadPct = 1;
+                        loadDone = true;
+                    });
+                    return;
+                }
+                ensureLoaded((pct, note) => onProg(pct * 0.7, note)).then(async loaded => {
+                    if (loaded) {
+                        onProg(0.7, 'Loading theme assets…');
+                        await waitThemeAssets(loaded, themeId, chosenLook, onProg);
+                    }
+                    loadPct = 1;
+                    loadDone = true;
+                });
+            }
             function activate(i) {
                 const th = TH[i]; sel = i; pick = i; layPick = -1;
-                if (th.old) { hint('Opening the old counter\u2026'); finish('old'); return; }
                 if (th.lay && th.lay.length) { fanTh = i; lay = 0; tgtE = 1; mode = 'fan'; hint(HF); }
-                else { cur = th; startPt = [37 + i * 52, 131]; tgt = 1; mode = 'inserting'; hint('Inserting ' + th.name + '\u2026'); }
+                else { cur = th; startPt = [37 + i * 52, 131]; tgt = 1; mode = 'inserting'; hint('Inserting ' + th.name + '\u2026'); beginLoad(th); }
             }
             function insertLay(i) {
                 const th = TH[fanTh]; lay = i; layPick = i; cur = th.lay[i]; startPt = [fanX(i, th.lay.length), 131];
-                tgt = 1; mode = 'inserting'; hint('Inserting ' + cur.name + '\u2026');
+                tgt = 1; mode = 'inserting'; hint('Inserting ' + cur.name + '\u2026'); beginLoad(th);
             }
             function eject() {
                 if (mode === 'fan') { tgtE = 0; mode = 'browse'; sel = fanTh; pick = -1; hint(HB); return; }
@@ -405,19 +534,19 @@
                     if (fanTh >= 0) { mode = 'fan'; hint(HF); } else { mode = 'browse'; pick = -1; hint(HB); }
                 }
                 if (mode === 'boot') {
+                    const th = TH[pick];
                     boot += dt;
-                    shownPct = still.matches ? loadPct : shownPct + (loadPct - shownPct) * Math.min(1, dt / 110);
-                    // Wait until the real load finishes, with a short floor so the boot screen is readable
-                    if (loadDone && boot >= 350 && (still.matches || shownPct >= 0.96)) {
-                        shownPct = 1;
+                    shownPct = loadPct;
+                    if (loadDone && boot >= 120) {
                         mode = 'ready';
-                        const th = TH[pick];
-                        try {
-                            localStorage.setItem('theme', th.id);
-                            if (layPick >= 0) localStorage.setItem(th.id + '_look', th.lay[layPick].id);
-                        } catch { /* storage full */ }
+                        if (!th.old) {
+                            try {
+                                localStorage.setItem('theme', th.id);
+                                if (layPick >= 0) localStorage.setItem(th.id + '_look', th.lay[layPick].id);
+                            } catch { /* storage full */ }
+                        }
                         hint('Loaded ' + th.name + (layPick >= 0 ? ' \u00b7 ' + th.lay[layPick].name : ''));
-                        finish('new');
+                        finish(th.old ? 'old' : 'new');
                     }
                 }
             }
@@ -454,7 +583,7 @@
                     else if (k === 'Enter' || k === ' ') insertLay(lay);
                     else if (k === 'Escape') eject();
                     else used = false;
-                } else if (k === 'Escape') { if (canCancel) finish('back'); else eject(); }
+                } else if (k === 'Escape') { if (mode === 'inserting' || mode === 'boot' || mode === 'ready') eject(); else if (mode === 'ejecting') { /* let eject finish */ } else if (canCancel) finish('back'); }
                 else used = false;
                 if (used) e.preventDefault();
             }
@@ -479,13 +608,14 @@
             function onDown(e) {
                 const [x, y] = pt(e);
                 if (inR(x, y, ejectBtn)) { eject(); return; }
+                if (mode === 'inserting' || mode === 'boot' || mode === 'ready') { eject(); return; }
                 if (mode === 'browse') { const i = floppyAt(x, y); if (i >= 0) activate(i); return; }
                 // A stack is fanned out: a click on a layout inserts it, a click anywhere else puts the stack back
                 if (mode === 'fan') { const i = layAt(x, y); if (i >= 0) insertLay(i); else eject(); }
             }
             function onOutside(e) {
-                if (mode !== 'fan' || e.target === cv) return;
-                eject();
+                if (e.target === cv) return;
+                if (mode === 'fan' || mode === 'inserting' || mode === 'boot' || mode === 'ready') eject();
             }
 
             try {
@@ -498,8 +628,6 @@
                 addEventListener('pointerdown', onOutside, true);
                 paint(0);
                 raf = requestAnimationFrame(frame);
-                // Start loading the counter files in the background while the user picks a disc
-                ensureLoaded();
             } catch (error) {
                 console.error('Start screen failed, opening the counter instead:', error);
                 try { box.remove(); style.remove(); html.classList.remove('discpicking'); } catch { /* nothing left to undo */ }
@@ -508,29 +636,10 @@
         });
     }
 
-    // The old counter: its own style and code, on the page that's already there
-    async function loadOld() {
-        const base = PC || `https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/`;
-        const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${base}style_old.css` });
-        await new Promise(ok => { css.onload = css.onerror = ok; document.head.append(css); });
-        const back = switchButton('position:fixed;left:12px;bottom:12px;z-index:9999;width:auto;margin:0;padding:8px 14px;border:0;border-radius:12px;background:#f2eadf;color:#1a1a1a;font:600 13px/18px system-ui,sans-serif;cursor:pointer', 'Switch counter', 'old');
-        document.body.append(back);
-        html.classList.add('ready');
-        try { await import(`${base}script_old.js`); } catch (error) {
-            console.error('Old counter not loaded: ', error);
-            document.body.textContent = "The old counter couldn't load. Check your connection, then refresh.";
-            document.body.append(back);
-            return;
-        }
-        // It starts when the page finishes loading. That has usually happened by now, so it gets those moments again
-        if (document.readyState !== 'loading') document.dispatchEvent(new Event('DOMContentLoaded'));
-        if (document.readyState === 'complete') window.dispatchEvent(new Event('load'));
-    }
-
     const query = new URLSearchParams(location.search), asked = query.get('counter');
     const choice = window.COUNTER_FILES ? 'new' : query.has('pick') ? await ask() : [asked, read('counter_choice')].find(c => ['new', 'old'].includes(c)) || await ask();
     if (query.has('pick')) history.replaceState(null, '', location.pathname);
-    if (choice === 'old') return loadOld();
+    if (choice === 'old') return mountedOld ? undefined : loadOld();
 
     if (!window.COUNTER_FILES && PC) {
         // Live Server only swaps style.css when a .css is saved, the themes need a refresh
@@ -548,4 +657,5 @@
     }
 
     mountCounter(all);
+    await reveal(all);
 })();

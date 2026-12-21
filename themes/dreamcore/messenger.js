@@ -6,6 +6,9 @@
 // msn_chats/{both ids}/messages. Firestore needs rules that allow both (see the top of messenger.css).
 // ------------------------------------------------------------------
 const messenger = (() => {
+    // ---- Two switches for the contact list. Change them here, nothing else needs touching
+    const TAB_FROM_START = false;    // false: no tab on the taskbar until you type "msn", like it was before
+    const CLOSABLE = true;         // true: its x closes it (and signs you out) instead of being a dead button
     const STATUS = { online: 'Online', busy: 'Busy (no notifications)', away: 'Away', offline: 'Appear offline' };
     const statusLabel = p => (p?.customStatus || '').trim() || (STATUS[p?.status] || 'Online').replace(' (no notifications)', '');
     const SMILES = [[':)', '🙂'], [':D', '😄'], [';)', '😉'], [':(', '🙁'], [':P', '😛'], [':O', '😮'], ['<3', '❤️'], [':3', ''], ['>_<', ''], ['T_T', ''], ['^_^', ''], ['o_O', ''], ['(y)', '👍']];
@@ -336,6 +339,20 @@ const messenger = (() => {
 
     // ---- your contact list
     const list = makeWindow('msnList', 'msn-list', 'Messenger', { x: snap(innerWidth - 320), y: 40 });
+    // CLOSABLE decides what its x does: with false it's a dead button, and the pop-ups it opens keep theirs
+    if (!CLOSABLE) {
+        const listX = list.querySelector('[data-close]');
+        if (listX) {
+            const dead = listX.cloneNode(true);
+            dead.removeAttribute('data-close');
+            dead.disabled = true;
+            dead.title = "Can't be closed";
+            dead.setAttribute('aria-label', 'Close (not available)');
+            listX.replaceWith(dead);
+        }
+    }
+    // TAB_FROM_START puts its tab on the taskbar from the first moment, with the list opening minimized
+    if (TAB_FROM_START) { list.dataset.min = '1'; $('msnTask').hidden = false; }
     list.hidden = true;
     // The x closes it and takes it off the taskbar, – only hides it
     // The x signs you out of Messenger: everything closes, no more notices until you type "msn" again. – only hides it
@@ -1123,7 +1140,7 @@ const messenger = (() => {
         if (me() === who) return;
         who = me();
         stop();
-        if (!list.hidden || !$('msnTask').hidden) start(); else drawSignedOut();
+        if (!list.hidden) start(); else drawSignedOut();
     }, 2000);
     // It only runs once you've typed "msn" on this page. Until then (and after the x) there are no notices
     return { show, start, stop };

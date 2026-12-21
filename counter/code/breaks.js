@@ -59,25 +59,76 @@ function moment(date, minutes) {
     return guess;
 }
 
-// The words on the Schedule Editor page, after Ctrl+A and Ctrl+C there
-function readPage(text) {
+// The words on the Schedule Editor page, after Ctrl+A and Ctrl+C there: one cell at a time (lines or tabs), because a copy of that page gives either:
+//   Sunday, 12/21/2026 / 9:00 AM - 6:00 PM / BREAK - Break / 11:00 AM - 11:15 AM
+// A label line says what the times under it are. Anything else is the shift.
+function readPageCells(text) {
     const days = {};
     let date = null, label = '', title = '';
     const clock = t => { const [, h, m, half] = t.match(/(\d+):(\d+)\s*([AP])M/i); return (h % 12 + (/p/i.test(half) ? 12 : 0)) * 60 + +m; };
-    const token = /(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})|(NOTHING SCHEDULED)|(\d{1,2}:\d{2}\s*[AP]M)\s*[-–]\s*(\d{1,2}:\d{2}\s*[AP]M)|\b([A-Z][A-Z /]+?)\s+-\s+([A-Za-z][^\n\t]{0,59}?)(?=\s*(?:\d{1,2}:\d{2}|[\n\t]|$))/g;
+    const stamp = /^(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i;
+    const range = /^(\d{1,2}:\d{2}\s*[AP]M)\s*[-\u2013]\s*(\d{1,2}:\d{2}\s*[AP]M)/i;
+    const named = /^([A-Za-z][A-Za-z0-9 /#&'()]{0,32}?)\s*[-\u2013]\s*(\S[^\n\t]{0,59})$/;      // "BREAK - Break", "Break 1 - Break"
+    for (const raw of text.split(/[\r\n\t]+/)) {
+        const line = raw.trim();
+        if (!line) continue;
+        let m;
+        if ((m = line.match(stamp))) {
+            date = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+            days[date] ??= [];
+            label = title = '';
+            continue;
+        }
+        if (/NOTHING SCHEDULED/i.test(line)) { label = title = ''; continue; }
+        if ((m = line.match(range))) {
+            if (!date) continue;
+            const a = clock(m[1]);
+            let b = clock(m[2]);
+            if (b <= a) b += 1440;
+            const what = `${label} ${title}`.trim().toUpperCase();          // the label's wording decides it, not its case
+            const kind = /BREAK/.test(what) ? 'break' : /LUNCH|MEAL/.test(what) ? 'lunch'
+                : !what ? 'work' : /WORK|SHIFT/.test(what) ? 'work' : 'other';
+            days[date].push({ from: moment(date, a), to: moment(date, b), kind, ...(kind === 'other' && title && { name: title }) });
+            label = title = '';
+            continue;
+        }
+        if ((m = line.match(named))) { label = m[1].trim(); title = m[2].trim(); }
+    }
+    return Object.keys(days).length ? days : null;
+}
+
+// The same page when the copy keeps it as one long line: the labels are found anywhere in the text
+function readPageWords(text) {
+    const days = {};
+    let date = null, label = '', title = '';
+    const clock = t => { const [, h, m, half] = t.match(/(\d+):(\d+)\s*([AP])M/i); return (h % 12 + (/p/i.test(half) ? 12 : 0)) * 60 + +m; };
+    const token = /(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day,?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})|(NOTHING SCHEDULED)|(\d{1,2}:\d{2}\s*[AP]M)\s*[-\u2013]\s*(\d{1,2}:\d{2}\s*[AP]M)|\b([A-Za-z][A-Za-z0-9 /#&'()]{0,32}?)\s*[-\u2013]\s*([A-Za-z][^\n\t]{0,59}?)(?=\s*(?:\d{1,2}:\d{2}|[\n\t]|$))/g;
     for (const m of text.matchAll(token)) {
-        if (m[1]) { date = `${m[3]}-${m[1].padStart(2, 0)}-${m[2].padStart(2, 0)}`; days[date] ??= []; label = ''; }
-        else if (m[7]) [label, title] = [m[7].trim(), m[8].trim()];   // "BREAK - Break"
+        if (m[1]) { date = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; days[date] ??= []; label = title = ''; }
+        else if (m[8]) [label, title] = [m[7].trim(), m[8].trim()];
         else if (m[5] && date) {
             const a = clock(m[5]);
             let b = clock(m[6]);
             if (b <= a) b += 1440;
-            const kind = !label ? 'work' : /BREAK/.test(label) ? 'break' : /LUNCH|MEAL/.test(label) ? 'lunch' : 'other';
-            days[date].push({ from: moment(date, a), to: moment(date, b), kind, ...(kind === 'other' && { name: title }) });
-            label = '';
+            const what = `${label} ${title}`.trim().toUpperCase();
+            const kind = /BREAK/.test(what) ? 'break' : /LUNCH|MEAL/.test(what) ? 'lunch'
+                : !what ? 'work' : /WORK|SHIFT/.test(what) ? 'work' : 'other';
+            days[date].push({ from: moment(date, a), to: moment(date, b), kind, ...(kind === 'other' && title && { name: title }) });
+            label = title = '';
         }
     }
     return Object.keys(days).length ? days : null;
+}
+
+// Whichever of the two reads more breaks out of the same text wins, day by day: a copy that
+// comes one cell per line and one that comes as a single long line are both handled
+function readPage(text) {
+    const cells = readPageCells(text), words = readPageWords(text);
+    if (!cells) return words;
+    if (!words) return cells;
+    const rests = list => (list || []).filter(s => s.kind === 'break' || s.kind === 'lunch').length;
+    for (const day of Object.keys(words)) if (rests(words[day]) > rests(cells[day])) cells[day] = words[day];
+    return cells;
 }
 
 const time = ms => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(ms);
@@ -745,7 +796,9 @@ showZone();
 // --- the link to the Aspect tab ---
 const EVERY = 10 * MIN;                                          // only while you're on shift
 const CALM = '/breaks.txt';                                      // a bare page on Aspect's site. Its real pages reload themselves, which cuts the link
-const LINK_WINDOW = 'popup,width=420,height=160';                // a small window you can minimize, instead of a tab
+// A normal tab, because the Breaks bookmark lives in the bookmarks bar and a popup window doesn't show one.
+// 'popup,width=420,height=160' gives a small window you can minimize, but then there's no bar to click the bookmark from
+const LINK_WINDOW = '';
 let aspect = null, heardAt = 0, askedAt = 0, news = '', hint = '', signedOut = false;
 let gotAt = Number(localStorage.getItem('schedule_got')) || 0;
 const linked = () => isOpen(aspect) && Date.now() - heardAt < QUIET;
@@ -904,7 +957,7 @@ function connect() {
     const blocked = 'Your browser blocked the window. Allow pop-ups for this page.';
     if (!window.open(C().aspect + CALM, 'breaks-aspect', LINK_WINDOW)) { setupSay(blocked, true); return say(blocked, true); }
     // Stays on screen until the bookmark connects, so the 404 doesn't look like a failure
-    hint = "A small window opened. It says 404, that's expected. Click your Breaks bookmark in it, then minimize it and leave it open.";
+    hint = `${LINK_WINDOW ? 'A small window' : 'A tab'} opened on Aspect. It says 404, that's expected. Click your Breaks bookmark in it, then leave it open.`;
     showLink();
 }
 $('bLink').addEventListener('click', () => localStorage.getItem('schedule_id') ? connect() : openSetup());

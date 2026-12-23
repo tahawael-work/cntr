@@ -453,7 +453,7 @@ function drawByHand() {
     const { rest, rows } = byHand, box = el('div', 'by-hand'), list = el('dl', ''), keys = el('div', 'chips');
     rows.forEach(([name, value]) => list.append(el('dt', '', name), el('dd', '', value)));
     const sent = el('button', 'chip', 'I sent it'), cancel = el('button', 'chip', 'Cancel');
-    sent.addEventListener('click', () => { const info = byHand.info; byHand = null; log[rest] = { ...log[rest], asked: true, askedAt: Date.now(), info, aux: '', choice: '', request: '', out: '' }; shownWhy = null; keep(); draw(); });
+    sent.addEventListener('click', () => { const info = byHand.info; byHand = null; log[rest] = { ...log[rest], asked: true, askedAt: Date.now(), info, aux: '', due: false, choice: '', request: '', out: '' }; shownWhy = null; keep(); draw(); });
     cancel.addEventListener('click', () => { byHand = null; draw(); });
     keys.append(sent, cancel);
     box.append(el('p', '', 'Put this on the form and submit it:'), list, keys);
@@ -930,7 +930,7 @@ window.addEventListener('message', e => {
         }
         if (is === 'sent') {
             const wasAux = !!pending.url;
-            log[id] = wasAux ? { ...log[id], aux: 'sent' } : { ...log[id], asked: true, askedAt: Date.now(), info: pending.info, aux: '', choice: '', request: '', out: '' };
+            log[id] = wasAux ? { ...log[id], aux: 'sent' } : { ...log[id], asked: true, askedAt: Date.now(), info: pending.info, aux: '', due: false, choice: '', request: '', out: '' };
             pending = null;
             shownWhy = null;
             keep();
@@ -981,14 +981,20 @@ const SLA = 30 * MIN;
 const auxWarned = new Set();
 const warnOnce = (key, text, action) => { if (!auxWarned.has(key)) { auxWarned.add(key); toast(text, action); } };
 
+// When the reschedule went out. Ones sent before this was recorded count from the break's own time.
+const sentAt = id => log[id]?.askedAt ?? (log[id]?.asked ? +id.split('|')[1] : 0);
+
 // 30 minutes gone, you haven't been, and the schedule still shows the old time
 function unanswered(id, now) {
     const l = log[id], [date, from] = id.split('|');
-    if (!l?.askedAt || ['sent', 'rejected'].includes(l.aux) || l.went || moves[id] !== undefined) return false;
-    const late = now - l.askedAt - SLA;
-    if (late < 0 || late > 2 * 60 * MIN) return false;           // never ask about an old shift
-    if (linked() && !byPaste() && gotAt < l.askedAt + SLA) return false;   // wait for a fresh look at Aspect
-    return !!saved[date]?.some(s => isRest(s) && s.from === +from);
+    if (!sentAt(id) || ['sent', 'rejected'].includes(l.aux)) return false;
+    if (l.due) return true;                                      // once shown, it stays until you choose
+    if (l.went || moves[id] !== undefined || now - sentAt(id) < SLA) return false;
+    if (linked() && !byPaste() && gotAt < sentAt(id) + SLA) return false;   // wait for a fresh look at Aspect
+    if (!saved[date]?.some(s => isRest(s) && s.from === +from)) return false;
+    log[id] = { ...l, due: true };
+    keep();
+    return true;
 }
 const waitingFor = now => Object.keys(log).find(id => unanswered(id, now));
 
@@ -1006,7 +1012,7 @@ function drawAux() {
     const set = change => { log[id] = { ...log[id], ...change }; keep(); };
     const rejected = () => { set({ aux: 'rejected', asked: false }); draw(); };   // the break is yours to reschedule again
     if (log[id].choice !== 'aux') {
-        const checked = byPaste() || gotAt >= log[id].askedAt + SLA;
+        const checked = byPaste() || gotAt >= sentAt(id) + SLA;
         form.append(el('p', '', `30 minutes passed. ${checked ? 'No change on the schedule.' : "Couldn't check Aspect, so look there first."}`), keys);
         chip('Request got rejected', rejected);
         chip('Submit aux time', () => { set({ choice: 'aux' }); drawAux(); });
@@ -1045,7 +1051,7 @@ function sendAux(id) {
 }
 
 function checkAux(now) {
-    const due = Object.keys(log).find(id => { const l = log[id]; return l.askedAt && !l.aux && now >= l.askedAt + SLA && gotAt < l.askedAt + SLA; });
+    const due = Object.keys(log).find(id => { const l = log[id]; return sentAt(id) && !l.aux && now >= sentAt(id) + SLA && gotAt < sentAt(id) + SLA; });
     if (due && linked() && now - askedAt > MIN) ask();           // look at Aspect again first
     drawAux();
     const id = waitingFor(now);

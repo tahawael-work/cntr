@@ -134,7 +134,7 @@
 
     // --- state ---------------------------------------------------------
     let activeDay = null; // which day label is selected inside the AHT window
-    let allSelected = false;
+    let selectedAhtDays = null;
 
     function getBaselineRows(data) {
         if (!data) return [];
@@ -179,6 +179,13 @@
         const known = new Set([todayKey, ...baseRows.map(r => r.day), ...Object.keys(callMap), ...(Array.isArray(extraDays) ? extraDays : [])]);
         if (activeDay && known.has(activeDay)) return activeDay;
         return (activeDay = todayKey);
+    }
+
+    function toggleAhtDay(dayKey, focusedDay) {
+        if (!selectedAhtDays) selectedAhtDays = new Set([focusedDay]);
+        if (selectedAhtDays.has(dayKey)) selectedAhtDays.delete(dayKey);
+        else selectedAhtDays.add(dayKey);
+        activeDay = selectedAhtDays.has(dayKey) ? dayKey : (selectedAhtDays.values().next().value || dayKey);
     }
 
     function computeDayStats(dayKey, data, callMap) {
@@ -421,11 +428,15 @@
         const extraDays = Array.isArray(readJson(KEEP_EXTRA, [])) ? readJson(KEEP_EXTRA, []) : [];
         const dayKeys = [...new Set([...baseRows.map(r => r.day), ...Object.keys(callMap), ...extraDays, todayKey])]
             .sort((a, b) => parseDayTime(a) - parseDayTime(b));
-        if (allSelected && dayKeys.length < 2) allSelected = false;
-        const isPastDay = !allSelected && parseDayTime(dayKey) < parseDayTime(todayKey);
+        const selectedDayKeys = selectedAhtDays ? [...selectedAhtDays].filter(k => dayKeys.includes(k)) : [];
+        if (selectedAhtDays && selectedDayKeys.length !== selectedAhtDays.size) {
+            selectedAhtDays = new Set(selectedDayKeys);
+        }
+        const hasSelection = selectedDayKeys.length > 0;
+        const isPastDay = selectedDayKeys.length < 2 && parseDayTime(dayKey) < parseDayTime(todayKey);
         const stats = computeDayStats(dayKey, data, callMap);
         const overallStats = computeAllStats(dayKeys, data, callMap);
-        const allStats = allSelected ? overallStats : null;
+        const selectedStats = hasSelection ? computeAllStats(selectedDayKeys, data, callMap) : null;
         const { win, body } = getWin();
         body.replaceChildren();
 
@@ -464,6 +475,10 @@
                     delete nextCalls[oldKey];
                     saveJson(KEEP_CALLS, nextCalls);
                 }
+                if (selectedAhtDays?.has(oldKey)) {
+                    selectedAhtDays.delete(oldKey);
+                    selectedAhtDays.add(newKey);
+                }
                 activeDay = newKey;
                 draw();
             };
@@ -485,16 +500,16 @@
         top.className = 'tab-top';
         const title = document.createElement('p');
         title.className = 'tab-title';
-        title.textContent = allSelected ? `All ${dayKeys.length} days` : dayKey;
-        if (!allSelected && extraDays.includes(dayKey) && dayKey !== todayKey) {
+        title.textContent = selectedDayKeys.length > 1 ? `${selectedDayKeys.length} days selected` : dayKey;
+        if (selectedDayKeys.length <= 1 && extraDays.includes(dayKey) && dayKey !== todayKey) {
             title.title = 'Double-click to change date';
             title.style.cursor = 'text';
             title.addEventListener('dblclick', () => openDateRename(title, dayKey));
         }
         const badge = document.createElement('span');
         badge.className = 'tab-badge';
-        badge.textContent = allSelected
-            ? `Combined: ${num(allStats.baseCalls)} CSV calls`
+        badge.textContent = selectedStats
+            ? `Selected: ${num(selectedStats.baseCalls)} CSV calls`
             : (isPastDay ? 'Read-only (past day)' : (stats.base ? `CSV: ${num(stats.baseCalls)} calls · ${secs(stats.baseAht)}` : (dayKey === todayKey ? 'Today' : 'Future test day')));
         top.append(title, badge);
         body.append(top);
@@ -506,17 +521,17 @@
         hLeft.className = 'tab-hero-left';
         const hLbl = document.createElement('span');
         hLbl.className = 'tab-hero-label';
-        hLbl.textContent = allSelected ? 'Overall AHT' : (dayKey === todayKey ? "Today's AHT" : `${dayKey} AHT`);
+        hLbl.textContent = selectedDayKeys.length > 1 ? 'Selected days AHT' : (dayKey === todayKey ? "Today's AHT" : `${dayKey} AHT`);
         const hMeta = document.createElement('span');
         hMeta.className = 'tab-hero-meta';
-        const showCalls = allSelected ? allStats.totalCalls : stats.totalCalls;
-        const showAdded = allSelected ? allStats.logCount : stats.logged.length;
+        const showCalls = selectedStats ? selectedStats.totalCalls : stats.totalCalls;
+        const showAdded = selectedStats ? selectedStats.logCount : stats.logged.length;
         hMeta.textContent = `${num(showCalls)} ${showCalls === 1 ? 'call' : 'calls'}` +
             (showAdded ? ` (+${showAdded} added)` : '');
         hLeft.append(hLbl, hMeta);
         const hVal = document.createElement('span');
         hVal.className = 'tab-hero-val';
-        hVal.textContent = secs(allSelected ? allStats.avgAht : stats.avgAht);
+        hVal.textContent = secs(selectedStats ? selectedStats.avgAht : stats.avgAht);
         hero.append(hLeft, hVal);
         body.append(hero);
 
@@ -559,7 +574,7 @@
                 draw('Use seconds (245), mm:ss (4:30), or minutes (4m 30s).', true);
                 return;
             }
-            const targetDay = allSelected ? todayKey : dayKey;
+            const targetDay = selectedDayKeys.length > 1 ? todayKey : (selectedDayKeys[0] || dayKey);
             const next = readJson(KEEP_CALLS, {});
             const arr = Array.isArray(next[targetDay]) ? next[targetDay] : [];
             arr.push(Math.round(v));
@@ -685,10 +700,11 @@
             dHead.className = 'tab-sec-head';
             const dLbl = document.createElement('span');
             dLbl.textContent = 'Days (AHT in seconds)';
+            dLbl.title = 'Click a day to select or unselect it';
             dHead.append(dLbl);
             const actions = document.createElement('div');
             actions.className = 'tab-sec-actions';
-            if (!allSelected && extraDays.includes(dayKey) && dayKey !== todayKey) {
+            if (selectedDayKeys.length <= 1 && extraDays.includes(dayKey) && dayKey !== todayKey) {
                 const rmDay = Object.assign(document.createElement('button'), {
                     type: 'button',
                     className: 'tab-link',
@@ -703,6 +719,7 @@
                     saveJson(KEEP_EXTRA, nextExtra);
                     const nextCalls = readJson(KEEP_CALLS, {});
                     if (nextCalls[dayKey]) { delete nextCalls[dayKey]; saveJson(KEEP_CALLS, nextCalls); }
+                    selectedAhtDays?.delete(dayKey);
                     activeDay = nextSelected;
                     draw();
                 });
@@ -721,7 +738,7 @@
                 if (!extraDays.includes(nextKey)) {
                     saveJson(KEEP_EXTRA, [...extraDays, nextKey]);
                 }
-                allSelected = false;
+                selectedAhtDays = null;
                 activeDay = nextKey;
                 draw(null, true);
             });
@@ -730,9 +747,12 @@
                 const selAll = Object.assign(document.createElement('button'), {
                     type: 'button',
                     className: 'tab-link',
-                    textContent: allSelected ? 'Unselect all' : 'Select all'
+                    textContent: selectedDayKeys.length === dayKeys.length ? 'Unselect all' : 'Select all'
                 });
-                selAll.addEventListener('click', () => { allSelected = !allSelected; draw(); });
+                selAll.addEventListener('click', () => {
+                    selectedAhtDays = selectedDayKeys.length === dayKeys.length ? new Set() : new Set(dayKeys);
+                    draw();
+                });
                 actions.append(selAll);
             }
             dHead.append(actions);
@@ -745,7 +765,9 @@
                 const st = computeDayStats(k, data, callMap);
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'tab-day-row' + (allSelected || k === dayKey ? ' active' : '');
+                const isSelected = selectedAhtDays ? selectedAhtDays.has(k) : k === dayKey;
+                btn.className = 'tab-day-row' + (isSelected ? ' active' : '');
+                btn.setAttribute('aria-pressed', String(isSelected));
                 const name = document.createElement('span');
                 name.textContent = k;
                 const cnt = document.createElement('span');
@@ -760,7 +782,10 @@
                     name.title = 'Double-click to change date';
                     btn.addEventListener('click', () => {
                         clearTimeout(clickTimer);
-                        clickTimer = setTimeout(() => { allSelected = false; activeDay = k; draw(null, true); }, 200);
+                        clickTimer = setTimeout(() => {
+                            toggleAhtDay(k, dayKey);
+                            draw(null, true);
+                        }, 200);
                     });
                     btn.addEventListener('dblclick', e => {
                         clearTimeout(clickTimer);
@@ -768,7 +793,10 @@
                         openDateRename(name, k);
                     });
                 } else {
-                    btn.addEventListener('click', () => { allSelected = false; activeDay = k; draw(null, true); });
+                    btn.addEventListener('click', () => {
+                        toggleAhtDay(k, dayKey);
+                        draw(null, true);
+                    });
                 }
                 daysWell.append(btn);
             });
@@ -790,7 +818,7 @@
                 const parsed = parse(await file.arrayBuffer());
                 if (!parsed) return draw('No day rows found. Export via Download > Crosstab.');
                 saveJson(KEEP_CSV, parsed);
-                allSelected = false;
+                selectedAhtDays = null;
                 activeDay = currentDayKey(parsed);
                 draw();
                 if (typeof toast === 'function') {
@@ -822,7 +850,7 @@
                     localStorage.removeItem(KEEP_CALLS);
                     localStorage.removeItem(KEEP_EXTRA);
                 } catch { /* ignore */ }
-                allSelected = false;
+                selectedAhtDays = null;
                 activeDay = currentDayKey(null);
                 draw();
             });

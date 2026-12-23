@@ -449,11 +449,11 @@ function openForm() {
 let byHand = null;
 function drawByHand() {
     $('bNow').hidden = !!byHand;                                  // the reason is picked, so make room
-    if (!byHand) return $('bHand')?.replaceChildren();
+    if (!byHand) return drawAux();
     const { rest, rows } = byHand, box = el('div', 'by-hand'), list = el('dl', ''), keys = el('div', 'chips');
     rows.forEach(([name, value]) => list.append(el('dt', '', name), el('dd', '', value)));
     const sent = el('button', 'chip', 'I sent it'), cancel = el('button', 'chip', 'Cancel');
-    sent.addEventListener('click', () => { byHand = null; log[rest] = { ...log[rest], asked: true }; shownWhy = null; keep(); draw(); });
+    sent.addEventListener('click', () => { const info = byHand.info; byHand = null; log[rest] = { ...log[rest], asked: true, askedAt: Date.now(), info, aux: '', choice: '', request: '', out: '' }; shownWhy = null; keep(); draw(); });
     cancel.addEventListener('click', () => { byHand = null; draw(); });
     keys.append(sent, cancel);
     box.append(el('p', '', 'Put this on the form and submit it:'), list, keys);
@@ -462,7 +462,7 @@ function drawByHand() {
 function handOver() {
     answered = false;
     const job = pending;
-    formTab.postMessage({ breaks: true, is: 'job', rest: job.rest, answers: job.answers }, formSite);
+    formTab.postMessage({ breaks: true, is: 'job', rest: job.rest, answers: job.answers, url: job.url, label: job.label }, formSite);
     sending('Filling in the form…');
     // Chrome sometimes puts a background tab to sleep
     setTimeout(() => {
@@ -489,10 +489,10 @@ function reasonChips(which, formType) {
         if (pending && formLinked() && Date.now() - pending.at < MIN) return toast('Still sending the last one');
         if (!/e/i.test($('bId').value)) { openSetup('Type your ID first. You only do this once.'); return $('bId').focus(); }
         const t = formTime(s.planned);
-        pending = { rest: s.id, at: Date.now(), answers: { [Q.type]: formType(), [Q.hour]: t.hour, [Q.minute]: t.minute, [Q.half]: t.half, [Q.reason]: reason, [Q.id]: $('bId').value.trim() } };
+        pending = { rest: s.id, at: Date.now(), info: { type: formType(), hour: t.hour, minute: t.minute, half: t.half, reason, id: $('bId').value.trim() }, answers: { [Q.type]: formType(), [Q.hour]: t.hour, [Q.minute]: t.minute, [Q.half]: t.half, [Q.reason]: reason, [Q.id]: $('bId').value.trim() } };
         if (formLinked()) return handOver();
         if (byPaste()) {
-            byHand = { rest: s.id, rows: [['Break type', formType()], ['Time', `${t.hour}:${t.minute} ${t.half}`], ['Reason', reason], ['Your ID', $('bId').value.trim()]] };
+            byHand = { rest: s.id, info: { type: formType(), hour: t.hour, minute: t.minute, half: t.half, reason, id: $('bId').value.trim() }, rows: [['Break type', formType()], ['Time', `${t.hour}:${t.minute} ${t.half}`], ['Reason', reason], ['Your ID', $('bId').value.trim()]] };
             pending = null;
             draw();
         }
@@ -638,14 +638,16 @@ async function helper(C) {
     frame.title = 'Break form';
     frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:#ffffff;z-index:99998';
     let loadedAt = 0, busy = false, cancelled = false;
-    const reload = () => { loadedAt = Date.now(); frame.src = location.href; };
+    let showing = location.href;
+    const reload = (url = location.href) => { loadedAt = Date.now(); showing = url; frame.src = url; };
     reload();
     document.body.append(frame);
     const formPage = () => frame.contentDocument;
     const button = name => [...(formPage()?.querySelectorAll('button,[role=button]') || [])].find(b => name.test(b.textContent.trim()));
     const control = id => formPage()?.getElementById(`QuestionId_${id}`)?.closest('[data-automation-id=questionItem]')?.querySelector('input,textarea,[aria-haspopup=listbox]');
     const isText = box => box.matches('input,textarea');
-    const read = id => { const box = control(id); return box ? (isText(box) ? box.value : box.textContent.trim()) : null; };
+    const picked = box => box.closest('[data-automation-id=questionItem]').querySelector('input:checked')?.value ?? '';
+    const read = id => { const box = control(id); return box ? (box.type === 'radio' ? picked(box) : isText(box) ? box.value : box.textContent.trim()) : null; };
     const names = { [Q.type]: 'Break Type', [Q.hour]: 'Hour', [Q.minute]: 'Minute', [Q.half]: 'AM-PM', [Q.reason]: 'Reason', [Q.id]: 'your ID' };
     const idle = () => { bar.style.background = '#1a1a1a'; say('Connected. Keep this tab open: your counter sends from here.'); };
 
@@ -665,6 +667,11 @@ async function helper(C) {
             if (read(id) === want[id] || !want[id]) return;
             const box = control(id);
             if (!box) return;
+            if (box.type === 'radio') {
+                const choice = [...box.closest('[data-automation-id=questionItem]').querySelectorAll('input[type=radio]')].find(o => o.value === want[id]);
+                choice?.click();
+                return rest(150);
+            }
             if (isText(box)) {
                 box.focus();
                 Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set.call(box, want[id]);
@@ -685,10 +692,10 @@ async function helper(C) {
             await rest(400);
             if (!wrong().length) return '';
         }
-        return `Check ${wrong().map(id => names[id]).join(', ')} on the form tab, then press Submit there.`;
+        return `Check ${wrong().map(id => names[id] || 'an aux question').join(', ')} on the form tab, then press Submit there.`;
     }
 
-    async function run({ answers, rest: id }) {
+    async function run({ answers, rest: id, url, label }) {
         if (busy || !answers) return;
         busy = true;
         cancelled = false;
@@ -696,10 +703,13 @@ async function helper(C) {
         bar.style.background = '#1a1a1a';
         say('Filling in…');
         tell({ is: 'filling', rest: id });
+        const target = url || location.href;
+        if (new URL(target).origin !== location.origin) return fail('The aux link must be on the same site as the break form.');
+        if (showing !== target) { reload(target); await rest(1500); }
         let trouble = await fill(answers);
-        if (trouble && !cancelled) { reload(); await rest(1500); trouble = await fill(answers); }   // one fresh try
+        if (trouble && !cancelled) { reload(target); await rest(1500); trouble = await fill(answers); }   // one fresh try
         if (trouble) return fail(trouble);
-        const text = `${answers[Q.type]}, ${answers[Q.hour]}:${answers[Q.minute]} ${answers[Q.half]} Cairo. ${answers[Q.reason]}`;
+        const text = label || `${answers[Q.type]}, ${answers[Q.hour]}:${answers[Q.minute]} ${answers[Q.half]} Cairo. ${answers[Q.reason]}`;
         bar.append(cancel);
         for (let left = 3; left > 0; left--) {
             say(`Sending in ${left}: ${text}`);
@@ -894,7 +904,7 @@ window.addEventListener('message', e => {
     } else if (C().formSites.includes(e.origin)) {
         const { is, rest: id } = e.data, waiting = pending && Date.now() - pending.at < 10 * MIN;
         // The earlier bookmark asks once, sends, and closes its tab
-        if (is === 'form') return e.source.postMessage({ breaks: true, is: 'job', ...(waiting ? pending : {}) }, e.origin);
+        if (is === 'form') return e.source.postMessage({ breaks: true, is: 'job', ...(waiting && !pending.url ? pending : {}) }, e.origin);
         if (is === 'formtab') {
             const fresh = !formLinked();
             formTab = e.source;
@@ -908,7 +918,7 @@ window.addEventListener('message', e => {
             return;
         }
         // A tab that was asleep can wake up with an old request: never let that one send
-        if (is === 'countdown' && !(waiting && pending.rest === id && e.data.text.endsWith(pending.answers[C().questions.reason]))) return e.source.postMessage({ breaks: true, is: 'cancel' }, e.origin);
+        if (is === 'countdown' && !(waiting && pending.rest === id && e.data.text.endsWith(pending.label ?? pending.answers[C().questions.reason]))) return e.source.postMessage({ breaks: true, is: 'cancel' }, e.origin);
         if (!pending || pending.rest !== id) return;
         answered = true;
         if (is === 'countdown') sending(`Sending in ${e.data.left}: ${e.data.text}`, true);
@@ -919,11 +929,12 @@ window.addEventListener('message', e => {
             showLink();
         }
         if (is === 'sent') {
-            log[id] = { ...log[id], asked: true };
+            const wasAux = !!pending.url;
+            log[id] = wasAux ? { ...log[id], aux: 'sent' } : { ...log[id], asked: true, askedAt: Date.now(), info: pending.info, aux: '', choice: '', request: '', out: '' };
             pending = null;
             shownWhy = null;
             keep();
-            toast('Reschedule sent');
+            toast(wasAux ? 'Aux time submitted' : 'Reschedule sent');
             showLink();
             draw();
         }
@@ -964,6 +975,83 @@ $('bLink').addEventListener('click', () => localStorage.getItem('schedule_id') ?
 $('bConnect').addEventListener('click', connect);
 $('bForm').addEventListener('click', openForm);
 
+// --- aux time, when the reschedule isn't answered in time ---
+// config.aux = { url, questions: { request, hour, minute, half } }. The time typed here is Cairo time, sent as typed.
+const SLA = 30 * MIN;
+const auxWarned = new Set();
+const warnOnce = (key, text, action) => { if (!auxWarned.has(key)) { auxWarned.add(key); toast(text, action); } };
+
+// 30 minutes gone, you haven't been, and the schedule still shows the old time
+function unanswered(id, now) {
+    const l = log[id], [date, from] = id.split('|');
+    if (!l?.askedAt || ['sent', 'rejected'].includes(l.aux) || l.went || moves[id] !== undefined) return false;
+    const late = now - l.askedAt - SLA;
+    if (late < 0 || late > 2 * 60 * MIN) return false;           // never ask about an old shift
+    if (linked() && !byPaste() && gotAt < l.askedAt + SLA) return false;   // wait for a fresh look at Aspect
+    return !!saved[date]?.some(s => isRest(s) && s.from === +from);
+}
+const waitingFor = now => Object.keys(log).find(id => unanswered(id, now));
+
+// First the choice: rejected, or aux time. Aux time then asks for the Request ID and the time.
+function drawAux() {
+    const box = $('bHand');
+    if (!box || byHand) return;
+    const id = waitingFor(Date.now());
+    if (!id) return box.replaceChildren();
+    const stage = `${id}|${log[id].choice || ''}`;
+    if (box.firstChild?.dataset.aux === stage) return;           // already there: don't wipe what you're typing
+    const form = el('div', 'by-hand'), keys = el('div', 'chips');
+    form.dataset.aux = stage;
+    const chip = (text, run) => { const c = el('button', 'chip', text); c.addEventListener('click', run); keys.append(c); };
+    const set = change => { log[id] = { ...log[id], ...change }; keep(); };
+    const rejected = () => { set({ aux: 'rejected', asked: false }); draw(); };   // the break is yours to reschedule again
+    if (log[id].choice !== 'aux') {
+        const checked = byPaste() || gotAt >= log[id].askedAt + SLA;
+        form.append(el('p', '', `30 minutes passed. ${checked ? 'No change on the schedule.' : "Couldn't check Aspect, so look there first."}`), keys);
+        chip('Request got rejected', rejected);
+        chip('Submit aux time', () => { set({ choice: 'aux' }); drawAux(); });
+        return box.replaceChildren(form);
+    }
+    const request = el('input', 'manual-input'), at = el('input', 'manual-input');
+    request.placeholder = 'Request ID';
+    request.value = log[id].request || '';
+    at.type = 'time';
+    at.value = log[id].out || '';
+    at.setAttribute('aria-label', 'Time you want to go out, Cairo time');
+    request.addEventListener('input', () => set({ request: request.value.trim() }));
+    at.addEventListener('input', () => set({ out: at.value }));
+    form.append(el('p', '', 'Request ID, then when you want to go out (Cairo time):'), request, at, keys);
+    chip('Send aux time', () => sendAux(id));
+    if (byPaste()) chip('I sent it', () => { set({ aux: 'sent' }); draw(); });
+    chip('Back', () => { set({ choice: '' }); drawAux(); });
+    box.replaceChildren(form);
+}
+
+function sendAux(id) {
+    const aux = config.aux, { request, out } = log[id];
+    if (!request || !out) return toast('Enter the Request ID and the time first');
+    if (!aux?.url || !aux.questions) return toast('The aux form is not set up yet');
+    if (pending && formLinked() && Date.now() - pending.at < MIN) return toast('Still sending the last one');
+    const Q = aux.questions, [h, minute] = out.split(':');
+    const hour = String(h % 12 || 12).padStart(2, '0'), half = h < 12 ? 'AM' : 'PM';
+    if (byPaste()) {
+        toast(`Put on the aux form: ${request}, ${hour}:${minute} ${half}`);
+        return window.open(aux.url, 'breaks-aux');
+    }
+    if (!formLinked()) { toast('Click your bookmark on the form, then press Send aux time again.'); return openForm(); }
+    pending = { rest: id, at: Date.now(), url: aux.url, label: `Aux time: request ${request}, ${hour}:${minute} ${half} Cairo`,
+        answers: { [Q.request]: request, [Q.hour]: hour, [Q.minute]: minute, [Q.half]: half } };
+    handOver();
+}
+
+function checkAux(now) {
+    const due = Object.keys(log).find(id => { const l = log[id]; return l.askedAt && !l.aux && now >= l.askedAt + SLA && gotAt < l.askedAt + SLA; });
+    if (due && linked() && now - askedAt > MIN) ask();           // look at Aspect again first
+    drawAux();
+    const id = waitingFor(now);
+    if (id) warnOnce(id, 'No answer on your reschedule. Rejected, or submit aux time?');
+}
+
 // --- running ---
 let lastMinute = 0;
 function draw() {
@@ -979,6 +1067,7 @@ setInterval(() => {
     drawLine(now);
     if (Math.floor(now / MIN) === lastMinute) return;
     lastMinute = Math.floor(now / MIN);
+    checkAux(now);
     if (!$('bDay').contains(document.activeElement)) breaks.drawDay();   // not while you're choosing something in it
     if (linked() && onShift(now) && now - gotAt > EVERY && now - askedAt > MIN) ask();
     else if (!pending && !$('bMsg').classList.contains('bad')) showLink();

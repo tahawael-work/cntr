@@ -412,12 +412,6 @@
         saveAhtOpen(!!on);
     }
 
-    function syncCounterCalls(totalCalls) {
-        if (typeof setValue !== 'function' || !Array.isArray(selectedDays) || selectedDays.length !== 1) return;
-        setValue(selectedDays[0], 'calls', totalCalls);
-        if (typeof updateUI === 'function') updateUI();
-    }
-
     function draw(error, refocus) {
         addStyle();
         const data = readJson(KEEP_CSV, null);
@@ -580,8 +574,6 @@
             arr.push(Math.round(v));
             next[targetDay] = arr;
             saveJson(KEEP_CALLS, next);
-            const updated = computeDayStats(targetDay, data, next);
-            syncCounterCalls(updated.totalCalls);
             draw(null, true);
         });
         body.append(addForm);
@@ -602,8 +594,6 @@
                 const next = readJson(KEEP_CALLS, {});
                 delete next[dayKey];
                 saveJson(KEEP_CALLS, next);
-                const updated = computeDayStats(dayKey, data, next);
-                syncCounterCalls(updated.totalCalls);
                 draw(null, true);
             });
             callsHead.append(clearBtn);
@@ -644,8 +634,6 @@
                         arr.splice(i, 1);
                         if (arr.length) next[dayKey] = arr; else delete next[dayKey];
                         saveJson(KEEP_CALLS, next);
-                        const updated = computeDayStats(dayKey, data, next);
-                        syncCounterCalls(updated.totalCalls);
                         draw();
                     });
                     row.append(del);

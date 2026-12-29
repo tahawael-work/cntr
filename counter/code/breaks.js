@@ -228,7 +228,7 @@ function drawLine(now) {
     if ($('bBig')) { $('bBig').hidden = !left; $('bBig').firstChild.textContent = about; $('bBig').lastChild.textContent = left; }
     line.textContent = text;
     line.className = look;
-    line.hidden = !text || isWhatIf();
+    line.hidden = true;                                          // the footer shows when the counter last changed, not the next break
     $('last-updated').classList.toggle('swapped', !line.hidden);
     document.title = look ? `${text} | ${pageTitle}` : pageTitle;
     const peeking = now < peekUntil, late = peeking || st.is === 'late' || st.is === 'lateBack';

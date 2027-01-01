@@ -260,8 +260,8 @@
 [data-theme="cute"][data-look="stream"] .metric-card:not(.hero, .metric-card-cred) { left: calc(var(--sx) + 15px); grid-template-columns: 1fr auto; width: 418px; height: 69px; padding: 0 0 2px; border-bottom: 2px dotted var(--s-c2); }
 [data-theme="cute"][data-look="stream"] .m-pay { top: calc(var(--sy) + 31px); --c: var(--s-c1); }
 [data-theme="cute"][data-look="stream"] .m-full { top: calc(var(--sy) + 102px); --c: var(--s-c2); }
-[data-theme="cute"][data-look="stream"] .m-post { top: calc(var(--sy) + 173px); --c: var(--s-c3); }
-[data-theme="cute"][data-look="stream"] .metric-card.m-coll { top: calc(var(--sy) + 244px) !important; height: 34px !important; border: 0; }
+[data-theme="cute"][data-look="stream"] .m-post { top: calc(var(--sy) + 209px); --c: var(--s-c3); }
+[data-theme="cute"][data-look="stream"] .metric-card.m-coll { top: calc(var(--sy) + 173px) !important; height: 34px !important; border: 0; }
 [data-theme="cute"][data-look="stream"] .metric-card:not(.hero) .label { grid-area: 1 / 1; font: 400 16px/19px var(--s-f); }
 [data-theme="cute"][data-look="stream"] .tier-line { display: contents; }
 [data-theme="cute"][data-look="stream"] .stars { grid-area: 1 / 1; justify-self: end; align-self: center; }

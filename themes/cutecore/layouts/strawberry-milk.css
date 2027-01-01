@@ -156,8 +156,8 @@
 [data-theme="cute"][data-look="milk"] .metric-card:not(.hero, .metric-card-cred) { left: 723px; grid-template-columns: 1fr auto; align-content: start; width: 204px; height: 104px; padding: 6px 0 0; border-bottom: 1.5px solid #e3b9b4; transform: rotate(1.2deg); transform-origin: 102px calc(270px - var(--t)); }
 [data-theme="cute"][data-look="milk"] .m-pay { --t: 112px; top: 112px; }
 [data-theme="cute"][data-look="milk"] .m-full { --t: 217px; top: 217px; }
-[data-theme="cute"][data-look="milk"] .m-post { --t: 322px; top: 322px; }
-[data-theme="cute"][data-look="milk"] .metric-card.m-coll { --t: 428px; top: 428px !important; height: 44px !important; align-content: center; padding: 0; border: 0; }
+[data-theme="cute"][data-look="milk"] .m-post { --t: 367px; top: 367px; }
+[data-theme="cute"][data-look="milk"] .metric-card.m-coll { --t: 322px; top: 322px !important; height: 44px !important; align-content: center; padding: 0; border: 0; }
 [data-theme="cute"][data-look="milk"] .metric-card:not(.hero) .label { grid-area: 1 / 1 / 2 / 3; font: 700 13px/18px var(--s-f); }
 [data-theme="cute"][data-look="milk"] .metric-card.m-coll .label { grid-area: 1 / 1; width: 94px; line-height: 17px; }
 [data-theme="cute"][data-look="milk"] .tier-line { display: contents; }

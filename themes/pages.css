@@ -76,8 +76,8 @@
 :is([data-theme="space"], [data-theme="cute"]) .metric-card:not(.hero, .metric-card-cred) { position: absolute; left: 369px; display: grid; grid-template-columns: 138px 1fr auto; align-content: center; gap: 0; width: 570px; height: 66px; padding: 0 14px 0 0; background: linear-gradient(var(--s-rw), var(--s-rw)) 141px 0 / calc(100% - 141px) 100% no-repeat; }
 :is([data-theme="space"], [data-theme="cute"]) .m-pay { top: 157px; }
 :is([data-theme="space"], [data-theme="cute"]) .m-full { top: 226px; }
-:is([data-theme="space"], [data-theme="cute"]) .m-post { top: 295px; }
-:is([data-theme="space"], [data-theme="cute"]) .metric-card.m-coll { top: 364px !important; height: 43px !important; }
+:is([data-theme="space"], [data-theme="cute"]) .m-post { top: 341px; }
+:is([data-theme="space"], [data-theme="cute"]) .metric-card.m-coll { top: 295px !important; height: 43px !important; }
 :is([data-theme="space"], [data-theme="cute"]) .metric-card:not(.hero, .metric-card-cred) .metric-info { display: contents; }
 :is([data-theme="space"], [data-theme="cute"]) .metric-card:not(.hero, .metric-card-cred) .label { position: absolute; left: 0; top: 0; bottom: 0; width: 138px; display: flex; align-items: center; padding: 0 10px; background: var(--s-cell); color: var(--s-pk); font: 700 13px/17px var(--ui); }
 :is([data-theme="space"], [data-theme="cute"]) .tier-line { grid-area: 1 / 2; gap: 12px; padding-left: 15px; }

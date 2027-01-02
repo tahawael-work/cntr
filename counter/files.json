@@ -51,6 +51,7 @@
     "counter/code/keyboard.js",
     "themes/dreamcore/pinball.js",
     "themes/dreamcore/minesweeper.js",
+    "themes/dreamcore/snake.js",
     "themes/dreamcore/messenger.js",
     "themes/dreamcore/msn-dashboard.js",
     "themes/dreamcore/calculator.js",
